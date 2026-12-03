@@ -7835,13 +7835,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
             const baseNoExt = modelRel.replace(/\.[^/.]+$/, '').toLowerCase();
             const stemNoSide = baseNoExt.replace(/(_left|_right|_l|_r|_noneck|_noshoulderpads|_noshoulders|_cutlery|_layered|_single|_alt|_v\d+|_\d+)$/i, '');
+            const singularStem = stemNoSide.replace(/s$/i, '');
             const baseStem = baseNoExt.split('/').pop();
             const sideStem = stemNoSide.split('/').pop();
+            const singStemName = singularStem.split('/').pop();
             const dirPrefix = modelRel.includes('/') ? modelRel.slice(0, modelRel.lastIndexOf('/') + 1).toLowerCase() : '';
             const parentDirPrefix = dirPrefix.replace(/[^/]+\/$/, '');
             const isAuxMap = (rl) => /(_normal|_bump|_roughness|_metallic|_specular|_emissive|_mask|_ao|icon|preview)\.png$/i.test(rl);
 
-            const bases = (stemNoSide && stemNoSide !== baseNoExt) ? [baseNoExt, stemNoSide] : [baseNoExt];
+            const bases = Array.from(new Set([baseNoExt, stemNoSide, singularStem].filter(Boolean)));
             for (const b of bases) {
                 for (const suf of ['_texture.png', '.png', '_active_texture.png', '_inactive_texture.png']) {
                     pushEntry(findGh3dRepoEntry(b + suf));
@@ -7855,7 +7857,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     if (!rl.endsWith('.png') || isAuxMap(rl)) continue;
                     if (rl.startsWith(dirPrefix) && !rl.slice(dirPrefix.length).includes('/')) {
                         const fname = rl.slice(dirPrefix.length);
-                        if (fname.startsWith(baseStem) || fname.startsWith(sideStem)) {
+                        if (fname.startsWith(baseStem) || fname.startsWith(sideStem) || (singStemName && fname.startsWith(singStemName))) {
                             matches.push({ rel, f, rl });
                         }
                     }
@@ -8893,7 +8895,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const texCountEl = document.getElementById('model-textures-count');
         if (texCard && texSelect) {
             const avail = (resolved && Array.isArray(resolved.availableTextures)) ? resolved.availableTextures : [];
-            if (avail.length > 1 && resolved.modelContent) {
+            if (avail.length >= 1 && resolved.modelContent) {
                 texCard.classList.remove('hidden');
                 if (texCountEl) texCountEl.textContent = String(avail.length);
                 texSelect.innerHTML = '';
@@ -8906,6 +8908,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     }
                     texSelect.appendChild(opt);
                 });
+                texSelect.disabled = avail.length <= 1;
                 texSelect.onchange = async () => {
                     const idx = parseInt(texSelect.value, 10);
                     const chosen = avail[idx];
