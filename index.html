@@ -7722,22 +7722,56 @@ document.addEventListener('DOMContentLoaded', () => {
 
         function findAutoTextureForModelRel(modelRel) {
             const baseNoExt = modelRel.replace(/\.[^/.]+$/, '').toLowerCase();
+            const stemNoSide = baseNoExt.replace(/(_left|_right|_l|_r|_layered|_single|_alt|_v\d+|_\d+)$/i, '');
+            const baseStem = baseNoExt.split('/').pop();
+            const sideStem = stemNoSide.split('/').pop();
             const dirPrefix = modelRel.includes('/') ? modelRel.slice(0, modelRel.lastIndexOf('/') + 1).toLowerCase() : '';
             const parentDirPrefix = dirPrefix.replace(/[^/]+\/$/, '');
             const isAuxMap = (rl) => /(_normal|_bump|_roughness|_metallic|_specular|_emissive|_mask|_ao|icon|preview)\.png$/i.test(rl);
-            const exactCandidates = [
-                baseNoExt + '_texture.png',
-                baseNoExt + '.png',
-                baseNoExt + '_greyscale.png',
-                baseNoExt + '_active_texture.png',
-                baseNoExt + '_inactive_texture.png'
-            ];
-            for (const cand of exactCandidates) {
-                const hit = findGh3dRepoEntry(cand);
-                if (hit) return hit;
+
+            const bases = (stemNoSide && stemNoSide !== baseNoExt) ? [baseNoExt, stemNoSide] : [baseNoExt];
+            for (const b of bases) {
+                const exactCandidates = [
+                    b + '_texture.png',
+                    b + '.png',
+                    b + '_greyscale.png',
+                    b + '_active_texture.png',
+                    b + '_inactive_texture.png'
+                ];
+                for (const cand of exactCandidates) {
+                    const hit = findGh3dRepoEntry(cand);
+                    if (hit) return hit;
+                }
             }
+
+            // Buscar en la misma carpeta archivos que compartan el prefijo del modelo (ej. Modder_Bracelet_L -> Modder_Bracelet_*.png)
+            if (dirPrefix && sideStem) {
+                const sameDirStemMatches = [];
+                for (const [rel, f] of gh3dRepoMap.entries()) {
+                    const rl = rel.toLowerCase();
+                    if (!rl.endsWith('.png') || isAuxMap(rl)) continue;
+                    if (rl.startsWith(dirPrefix) && !rl.slice(dirPrefix.length).includes('/')) {
+                        const fname = rl.slice(dirPrefix.length);
+                        if (fname.startsWith(baseStem) || fname.startsWith(sideStem)) {
+                            sameDirStemMatches.push({ rel, f, rl });
+                        }
+                    }
+                }
+                if (sameDirStemMatches.length > 0) {
+                    sameDirStemMatches.sort((a, b) => {
+                        const aGrey = a.rl.includes('greyscale') ? 1 : 0;
+                        const bGrey = b.rl.includes('greyscale') ? 1 : 0;
+                        const aTex = a.rl.includes('texture') ? 0 : 1;
+                        const bTex = b.rl.includes('texture') ? 0 : 1;
+                        return aGrey - bGrey || aTex - bTex || a.rel.localeCompare(b.rel);
+                    });
+                    return { rel: sameDirStemMatches[0].rel, f: sameDirStemMatches[0].f };
+                }
+            }
+
             const texFolders = [
                 baseNoExt + '_textures/',
+                (stemNoSide && stemNoSide !== baseNoExt) ? (stemNoSide + '_textures/') : '',
                 dirPrefix + 'model_textures/',
                 dirPrefix + 'textures/',
                 parentDirPrefix + 'textures/',
@@ -7753,9 +7787,13 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
                 if (list.length > 0) {
                     list.sort((a, b) => {
+                        const aStem = (a.rl.includes(sideStem) ? 0 : 1);
+                        const bStem = (b.rl.includes(sideStem) ? 0 : 1);
+                        const aGrey = a.rl.includes('greyscale') ? 1 : 0;
+                        const bGrey = b.rl.includes('greyscale') ? 1 : 0;
                         const aS = (a.rl.includes('texture') || a.rl.includes('skin') || a.rl.includes('base')) ? 0 : 1;
                         const bS = (b.rl.includes('texture') || b.rl.includes('skin') || b.rl.includes('base')) ? 0 : 1;
-                        return aS - bS || a.rel.localeCompare(b.rel);
+                        return aStem - bStem || aGrey - bGrey || aS - bS || a.rel.localeCompare(b.rel);
                     });
                     return { rel: list[0].rel, f: list[0].f };
                 }
