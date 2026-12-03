@@ -5455,8 +5455,95 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!item) return;
         selectedFolderItem = item;
 
-        const isMediaItem = item.isMedia || item.isImage || isImage(item.relativePath);
         const ghToken = (document.getElementById('gh-token-input')?.value || sessionStorage.getItem('hycreator_gh_token') || '').trim();
+        const lowerRel = (item.relativePath || item.name || '').toLowerCase();
+
+        // Doble clic en un archivo .blockymodel / .bbmodel / .model → abrir directo en el Visor 3D
+        if (lowerRel.endsWith('.blockymodel') || lowerRel.endsWith('.bbmodel') || lowerRel.endsWith('.model')) {
+            switchAppMode('3d');
+            initHyCreatorModuleIfNeeded();
+            const ghInfo = item.rightGithub || item.leftGithub;
+            const fileName = item.name || (item.relativePath || '').split('/').pop() || 'modelo.blockymodel';
+            const fileSize = item.rightSize || item.leftSize || 0;
+            const modelItem = {
+                rel: item.relativePath || fileName,
+                name: fileName,
+                kind: 'blockymodel',
+                sha: ghInfo ? ghInfo.sha : null,
+                size: fileSize,
+                fullPath: ghInfo ? ghInfo.path : (item.rightPath || item.leftPath),
+                isGithub3d: !!(item.isGithub && ghInfo)
+            };
+            try {
+                if (item.isGithub && ghInfo) {
+                    footerMessage.textContent = `Abriendo modelo 3D desde GitHub: ${modelItem.rel}...`;
+                    if (gh3dParsedRepo && gh3dRepoMap.size > 0 &&
+                        gh3dParsedRepo.owner === ghInfo.owner &&
+                        gh3dParsedRepo.repo === ghInfo.repo &&
+                        gh3dParsedRepo.ref === ghInfo.ref) {
+                        await selectItem(modelItem);
+                        return;
+                    }
+                    const readFn = (isElectron && window.electronAPI.readGithubBlob)
+                        ? window.electronAPI.readGithubBlob
+                        : readGithubBlobWeb;
+                    const blob = await readFn({ ...ghInfo, name: fileName, token: ghToken });
+                    if (blob && blob.content) {
+                        let textureDataUrl = null;
+                        let texturePath = null;
+                        if (!ghToken && ghInfo.path) {
+                            const basePath = ghInfo.path.replace(/\.[^/.]+$/, '');
+                            const stemPath = basePath.replace(/(_left|_right|_l|_r|_noneck|_noshoulderpads|_noshoulders|_cutlery|_layered|_single|_alt|_v\d+|_\d+)$/i, '');
+                            const bases = Array.from(new Set([basePath, stemPath, stemPath.replace(/s$/i, '')].filter(Boolean)));
+                            const cands = [];
+                            for (const b of bases) {
+                                cands.push(`${b}_Texture.png`, `${b}.png`, `${b}_texture.png`, `${b}_Greyscale.png`);
+                            }
+                            for (const c of cands) {
+                                const rawUrl = `https://raw.githubusercontent.com/${ghInfo.owner}/${ghInfo.repo}/${ghInfo.ref}/${c}`;
+                                try {
+                                    const head = await fetch(rawUrl, { method: 'HEAD' });
+                                    if (head.ok) {
+                                        textureDataUrl = rawUrl;
+                                        texturePath = c;
+                                        break;
+                                    }
+                                } catch (_) {}
+                            }
+                        }
+                        hycreatorSelectedItem = modelItem;
+                        hycreatorCurrentModelJson = blob.content;
+                        document.getElementById('det-name').textContent = fileName;
+                        document.getElementById('det-path').textContent = ghInfo.path || modelItem.rel;
+                        document.getElementById('det-format').textContent = `blockymodel (${fileName})`;
+                        document.getElementById('det-size').textContent = formatBytes(fileSize || blob.content.length);
+                        const btnJson = document.getElementById('btn-view-json');
+                        if (btnJson) btnJson.disabled = false;
+                        const labelEl = document.getElementById('viewport-model-label');
+                        if (labelEl) labelEl.textContent = fileName;
+                        renderResolvedModelInThreeScene({
+                            kind: 'blockymodel',
+                            rel_path: modelItem.rel,
+                            referencedModelRel: ghInfo.path || modelItem.rel,
+                            modelContent: blob.content,
+                            content: blob.content,
+                            size_bytes: fileSize || blob.content.length,
+                            textureDataUrl,
+                            texturePath,
+                            availableTextures: textureDataUrl ? [{ name: texturePath.split('/').pop(), path: texturePath, dataUrl: textureDataUrl }] : [],
+                            attachments: [],
+                            animations: []
+                        }, modelItem);
+                        footerMessage.textContent = `Modelo 3D abierto: ${modelItem.rel}`;
+                        return;
+                    }
+                }
+            } catch (err) {
+                console.warn('[3D Open from Compare]', err);
+            }
+        }
+
+        const isMediaItem = item.isMedia || item.isImage || isImage(item.relativePath);
 
         if (isMediaItem) {
             let leftUrl = null;
