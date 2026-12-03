@@ -10103,8 +10103,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     }
 
                     if (node.children && Array.isArray(node.children)) {
-                        const hasRealShape = !!(sh && sh.type && sh.type !== 'none' && sh.visible !== false);
-                        const nextOffset = (hyHierarchyMode === 'pivot' || !hasRealShape) ? { x: 0, y: 0, z: 0 } : thisOffset;
+                        const isPieceNode = sh?.settings?.isPiece === true;
+                        const nextOffset = (hyHierarchyMode === 'pivot' || isPieceNode) ? { x: 0, y: 0, z: 0 } : thisOffset;
                         processNodes(node.children, nodeObj, nextOffset, false, tex, texW, texH);
                     }
 
