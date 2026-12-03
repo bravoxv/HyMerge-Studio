@@ -7722,7 +7722,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         function findAutoTextureForModelRel(modelRel) {
             const baseNoExt = modelRel.replace(/\.[^/.]+$/, '').toLowerCase();
-            const stemNoSide = baseNoExt.replace(/(_left|_right|_l|_r|_layered|_single|_alt|_v\d+|_\d+)$/i, '');
+            const stemNoSide = baseNoExt.replace(/(_left|_right|_l|_r|_noneck|_noshoulderpads|_noshoulders|_cutlery|_layered|_single|_alt|_v\d+|_\d+)$/i, '');
             const baseStem = baseNoExt.split('/').pop();
             const sideStem = stemNoSide.split('/').pop();
             const dirPrefix = modelRel.includes('/') ? modelRel.slice(0, modelRel.lastIndexOf('/') + 1).toLowerCase() : '';
@@ -7734,7 +7734,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 const exactCandidates = [
                     b + '_texture.png',
                     b + '.png',
-                    b + '_greyscale.png',
                     b + '_active_texture.png',
                     b + '_inactive_texture.png'
                 ];
@@ -7797,6 +7796,10 @@ document.addEventListener('DOMContentLoaded', () => {
                     });
                     return { rel: list[0].rel, f: list[0].f };
                 }
+            }
+            for (const b of bases) {
+                const greyHit = findGh3dRepoEntry(b + '_greyscale.png');
+                if (greyHit) return greyHit;
             }
             if (dirPrefix) {
                 for (const [rel, f] of gh3dRepoMap.entries()) {
