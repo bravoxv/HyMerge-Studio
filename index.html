@@ -8664,14 +8664,41 @@ document.addEventListener('DOMContentLoaded', () => {
     async function loadHyCreatorInfoAndCatalog() {
         const gh3dInput = document.getElementById('models3d-gh-url');
         const btnLoadGh3d = document.getElementById('btn-3d-load-gh');
+        const ghRightInput = document.getElementById('gh-right-url');
         if (gh3dInput && btnLoadGh3d && !btnLoadGh3d.dataset.bound) {
             btnLoadGh3d.dataset.bound = '1';
+            const rightVal = (ghRightInput?.value || '').trim();
             const savedUrl = localStorage.getItem('hycreator_3d_gh_url');
-            if (savedUrl) gh3dInput.value = savedUrl;
+            if (rightVal) {
+                gh3dInput.value = rightVal;
+                gh3dInput.dataset.syncedFromRight = rightVal;
+            } else if (savedUrl) {
+                gh3dInput.value = savedUrl;
+            }
+            gh3dInput.addEventListener('input', () => {
+                const cur = gh3dInput.value.trim();
+                gh3dInput.dataset.userEdited = (cur && cur !== (gh3dInput.dataset.syncedFromRight || '')) ? '1' : '';
+            });
+            if (ghRightInput && !ghRightInput.dataset.bound3dSync) {
+                ghRightInput.dataset.bound3dSync = '1';
+                ghRightInput.addEventListener('input', () => {
+                    const nextRight = ghRightInput.value.trim();
+                    if (!gh3dInput.dataset.userEdited || !gh3dInput.value.trim()) {
+                        gh3dInput.value = nextRight;
+                        gh3dInput.dataset.syncedFromRight = nextRight;
+                    }
+                });
+            }
             btnLoadGh3d.addEventListener('click', () => load3dCatalogFromGithub(gh3dInput.value));
             gh3dInput.addEventListener('keydown', (e) => {
                 if (e.key === 'Enter') load3dCatalogFromGithub(gh3dInput.value);
             });
+        } else if (gh3dInput && ghRightInput) {
+            const rightVal = ghRightInput.value.trim();
+            if (rightVal && (!gh3dInput.dataset.userEdited || !gh3dInput.value.trim())) {
+                gh3dInput.value = rightVal;
+                gh3dInput.dataset.syncedFromRight = rightVal;
+            }
         }
         const spinner = document.getElementById('models3d-loading-spinner');
         if (spinner) spinner.classList.remove('hidden');
