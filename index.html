@@ -5460,8 +5460,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // Doble clic en un archivo .blockymodel / .bbmodel / .model → abrir directo en el Visor 3D
         if (lowerRel.endsWith('.blockymodel') || lowerRel.endsWith('.bbmodel') || lowerRel.endsWith('.model')) {
-            switchAppMode('3d');
-            initHyCreatorModuleIfNeeded();
+            switchAppMode('models3d');
             const ghInfo = item.rightGithub || item.leftGithub;
             const fileName = item.name || (item.relativePath || '').split('/').pop() || 'modelo.blockymodel';
             const fileSize = item.rightSize || item.leftSize || 0;
@@ -6361,6 +6360,15 @@ document.addEventListener('DOMContentLoaded', () => {
                     if (folderRightPathLabel) folderRightPathLabel.textContent = rightUrl;
                     processComparisonResults(folderItemsList);
                     footerMessage.textContent = `GitHub comparado: ${folderItemsList.length.toLocaleString()} archivos indexados.`;
+                    const gh3dInputEl = document.getElementById('models3d-gh-url');
+                    if (gh3dInputEl && (!gh3dInputEl.dataset.userEdited || !gh3dInputEl.value.trim())) {
+                        gh3dInputEl.value = rightUrl;
+                        gh3dInputEl.dataset.syncedFromRight = rightUrl;
+                    }
+                    const target3dUrl = (gh3dInputEl && gh3dInputEl.value.trim()) || rightUrl;
+                    if (target3dUrl) {
+                        load3dCatalogFromGithub(target3dUrl).catch(() => {});
+                    }
                 }
             } catch (err) {
                 alert(`Error comparando GitHub: ${err.message}`);
