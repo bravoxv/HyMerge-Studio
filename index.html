@@ -3907,6 +3907,15 @@ body {
                             </div>
                         </div>
 
+                        <!-- Selector de Texturas del Modelo (.blockymodel) -->
+                        <div class="details-card hidden" id="card-model-textures">
+                            <h4 class="card-section-title" style="display:flex;align-items:center;justify-content:space-between;">
+                                <span>Texturas del Modelo</span>
+                                <span id="model-textures-count" style="font-size:11px;opacity:0.75;">0</span>
+                            </h4>
+                            <select id="select-model-texture" class="anim-select" style="width:100%;margin-top:6px;" title="Cambiar entre las texturas ligadas al blockymodel"></select>
+                        </div>
+
                         <!-- Desglose de Bloques -->
                         <div class="details-card" id="card-block-breakdown">
                             <h4 class="card-section-title" id="title-block-breakdown">Tipos de Bloques</h4>
@@ -7811,6 +7820,108 @@ document.addEventListener('DOMContentLoaded', () => {
             return null;
         }
 
+        function findAllAutoTexturesForModelRel(modelRel, explicitTex = null) {
+            const seen = new Set();
+            const out = [];
+            const pushEntry = (entry) => {
+                if (!entry || !entry.rel) return;
+                const key = entry.rel.toLowerCase();
+                if (seen.has(key)) return;
+                seen.add(key);
+                out.push({ name: entry.rel.split('/').pop(), path: entry.rel, f: entry.f });
+            };
+
+            if (explicitTex) pushEntry(findGh3dRepoEntry(explicitTex));
+
+            const baseNoExt = modelRel.replace(/\.[^/.]+$/, '').toLowerCase();
+            const stemNoSide = baseNoExt.replace(/(_left|_right|_l|_r|_noneck|_noshoulderpads|_noshoulders|_cutlery|_layered|_single|_alt|_v\d+|_\d+)$/i, '');
+            const baseStem = baseNoExt.split('/').pop();
+            const sideStem = stemNoSide.split('/').pop();
+            const dirPrefix = modelRel.includes('/') ? modelRel.slice(0, modelRel.lastIndexOf('/') + 1).toLowerCase() : '';
+            const parentDirPrefix = dirPrefix.replace(/[^/]+\/$/, '');
+            const isAuxMap = (rl) => /(_normal|_bump|_roughness|_metallic|_specular|_emissive|_mask|_ao|icon|preview)\.png$/i.test(rl);
+
+            const bases = (stemNoSide && stemNoSide !== baseNoExt) ? [baseNoExt, stemNoSide] : [baseNoExt];
+            for (const b of bases) {
+                for (const suf of ['_texture.png', '.png', '_active_texture.png', '_inactive_texture.png']) {
+                    pushEntry(findGh3dRepoEntry(b + suf));
+                }
+            }
+
+            if (dirPrefix && sideStem) {
+                const matches = [];
+                for (const [rel, f] of gh3dRepoMap.entries()) {
+                    const rl = rel.toLowerCase();
+                    if (!rl.endsWith('.png') || isAuxMap(rl)) continue;
+                    if (rl.startsWith(dirPrefix) && !rl.slice(dirPrefix.length).includes('/')) {
+                        const fname = rl.slice(dirPrefix.length);
+                        if (fname.startsWith(baseStem) || fname.startsWith(sideStem)) {
+                            matches.push({ rel, f, rl });
+                        }
+                    }
+                }
+                matches.sort((a, b) => {
+                    const aGrey = a.rl.includes('greyscale') ? 1 : 0;
+                    const bGrey = b.rl.includes('greyscale') ? 1 : 0;
+                    const aTex = a.rl.includes('texture') ? 0 : 1;
+                    const bTex = b.rl.includes('texture') ? 0 : 1;
+                    return aGrey - bGrey || aTex - bTex || a.rel.localeCompare(b.rel);
+                });
+                matches.forEach(m => pushEntry({ rel: m.rel, f: m.f }));
+            }
+
+            const dedicatedFolders = [
+                baseNoExt + '_textures/',
+                (stemNoSide && stemNoSide !== baseNoExt) ? (stemNoSide + '_textures/') : ''
+            ].filter(Boolean);
+            for (const tf of dedicatedFolders) {
+                const list = [];
+                for (const [rel, f] of gh3dRepoMap.entries()) {
+                    const rl = rel.toLowerCase();
+                    if (rl.endsWith('.png') && (rl.startsWith(tf) || rl.startsWith('common/' + tf)) && !isAuxMap(rl)) {
+                        list.push({ rel, f, rl });
+                    }
+                }
+                list.sort((a, b) => {
+                    const aGrey = a.rl.includes('greyscale') ? 1 : 0;
+                    const bGrey = b.rl.includes('greyscale') ? 1 : 0;
+                    return aGrey - bGrey || a.rel.localeCompare(b.rel);
+                });
+                list.forEach(m => pushEntry({ rel: m.rel, f: m.f }));
+            }
+
+            const sharedFolders = [
+                dirPrefix + 'model_textures/',
+                dirPrefix + 'textures/',
+                parentDirPrefix + 'textures/',
+                parentDirPrefix + 'model_textures/'
+            ].filter(Boolean);
+            for (const tf of sharedFolders) {
+                const list = [];
+                for (const [rel, f] of gh3dRepoMap.entries()) {
+                    const rl = rel.toLowerCase();
+                    if (rl.endsWith('.png') && (rl.startsWith(tf) || rl.startsWith('common/' + tf)) && !isAuxMap(rl)) {
+                        const fname = rl.split('/').pop();
+                        if (!sideStem || fname.startsWith(baseStem) || fname.startsWith(sideStem)) {
+                            list.push({ rel, f, rl });
+                        }
+                    }
+                }
+                list.sort((a, b) => a.rel.localeCompare(b.rel));
+                list.forEach(m => pushEntry({ rel: m.rel, f: m.f }));
+            }
+
+            for (const b of bases) {
+                pushEntry(findGh3dRepoEntry(b + '_greyscale.png'));
+            }
+
+            if (out.length === 0) {
+                const fallback = findAutoTextureForModelRel(modelRel);
+                if (fallback) pushEntry(fallback);
+            }
+            return out;
+        }
+
         let parsedJson = null;
         try { parsedJson = JSON.parse(content); } catch (_) {}
 
@@ -7997,14 +8108,31 @@ document.addEventListener('DOMContentLoaded', () => {
             else if (Array.isArray(parsedJson.elements)) parsedKind = 'blockbench';
         }
 
+        let availableTextures = [];
         if (parsedKind !== 'prefab') {
-            let texEntry = explicitTexPath ? findGh3dRepoEntry(explicitTexPath) : null;
-            if (!texEntry) texEntry = findAutoTextureForModelRel(item.rel);
-            if (texEntry) {
-                const texRes = await getTexDataOrUrl(texEntry.rel);
-                if (texRes) {
-                    textureDataUrl = texRes.dataUrl;
-                    texturePath = texRes.rel;
+            const texList = findAllAutoTexturesForModelRel(item.rel, explicitTexPath);
+            availableTextures = await Promise.all(texList.map(async (t) => {
+                if (!token && t.f && t.f.path) {
+                    return {
+                        name: t.name,
+                        path: t.path,
+                        dataUrl: `https://raw.githubusercontent.com/${owner}/${repo}/${ref}/${t.f.path}`
+                    };
+                }
+                return { name: t.name, path: t.path, f: t.f, dataUrl: null };
+            }));
+            const firstTex = availableTextures[0];
+            if (firstTex) {
+                if (firstTex.dataUrl) {
+                    textureDataUrl = firstTex.dataUrl;
+                    texturePath = firstTex.path;
+                } else {
+                    const texRes = await getTexDataOrUrl(firstTex.path);
+                    if (texRes) {
+                        firstTex.dataUrl = texRes.dataUrl;
+                        textureDataUrl = texRes.dataUrl;
+                        texturePath = texRes.rel;
+                    }
                 }
             }
         }
@@ -8070,6 +8198,7 @@ document.addEventListener('DOMContentLoaded', () => {
             size_bytes: item.size || finalContent.length,
             textureDataUrl,
             texturePath,
+            availableTextures,
             attachments: [],
             animations,
             defaultAnimContent,
@@ -8755,6 +8884,72 @@ document.addEventListener('DOMContentLoaded', () => {
             } else {
                 animControls.classList.add('hidden');
                 currentAnimationData = null;
+            }
+        }
+
+        // Configurar selector de texturas ligadas al blockymodel (si hay más de 1)
+        const texCard = document.getElementById('card-model-textures');
+        const texSelect = document.getElementById('select-model-texture');
+        const texCountEl = document.getElementById('model-textures-count');
+        if (texCard && texSelect) {
+            const avail = (resolved && Array.isArray(resolved.availableTextures)) ? resolved.availableTextures : [];
+            if (avail.length > 1 && resolved.modelContent) {
+                texCard.classList.remove('hidden');
+                if (texCountEl) texCountEl.textContent = String(avail.length);
+                texSelect.innerHTML = '';
+                avail.forEach((t, idx) => {
+                    const opt = document.createElement('option');
+                    opt.value = String(idx);
+                    opt.textContent = t.name || t.path || `Textura ${idx + 1}`;
+                    if (resolved.texturePath && t.path === resolved.texturePath) {
+                        opt.selected = true;
+                    }
+                    texSelect.appendChild(opt);
+                });
+                texSelect.onchange = async () => {
+                    const idx = parseInt(texSelect.value, 10);
+                    const chosen = avail[idx];
+                    if (!chosen) return;
+                    let newUrl = chosen.dataUrl;
+                    if (!newUrl && chosen.f && gh3dParsedRepo) {
+                        try {
+                            const token = (document.getElementById('gh-token-input')?.value || sessionStorage.getItem('hycreator_gh_token') || '').trim();
+                            const blob = await readGithubBlobWeb({
+                                owner: gh3dParsedRepo.owner,
+                                repo: gh3dParsedRepo.repo,
+                                sha: chosen.f.sha,
+                                path: chosen.f.path,
+                                ref: gh3dParsedRepo.ref,
+                                name: chosen.path,
+                                token
+                            });
+                            if (blob && blob.dataUrl) {
+                                newUrl = blob.dataUrl;
+                                chosen.dataUrl = newUrl;
+                            }
+                        } catch (_) {}
+                    }
+                    if (!newUrl) return;
+                    resolved.textureDataUrl = newUrl;
+                    resolved.texturePath = chosen.path;
+                    const savedDist = threeDistance;
+                    const savedRot = { ...threeRotation };
+                    const savedTarget = threeCameraTarget ? threeCameraTarget.clone() : null;
+                    try {
+                        const data = JSON.parse(resolved.modelContent);
+                        clearThreeGroup(threeModelGroup);
+                        threeModelGroup.position.set(0, 0, 0);
+                        renderBlockyModel(data, newUrl, resolved.attachments || []);
+                        threeDistance = savedDist;
+                        threeRotation = savedRot;
+                        if (savedTarget && threeCameraTarget) threeCameraTarget.copy(savedTarget);
+                        updateCameraPosition();
+                    } catch (_) {}
+                };
+            } else {
+                texCard.classList.add('hidden');
+                texSelect.innerHTML = '';
+                texSelect.onchange = null;
             }
         }
 
