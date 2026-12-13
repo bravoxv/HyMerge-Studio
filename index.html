@@ -8728,7 +8728,124 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (ghRes && ghRes.error) {
                     throw new Error(ghRes.error);
                 }
-                assetData = { content: ghRes?.content || '', size_bytes: (ghRes?.content || '').length };
+                const rawContent = ghRes?.content || '';
+                assetData = { content: rawContent, size_bytes: rawContent.length };
+
+                const findGithubAssetByRef = (refStr, expectedExts) => {
+                    if (!refStr || !Array.isArray(folderItemsList)) return null;
+                    const norm = String(refStr).replace(/\\/g, '/').replace(/^\/+/, '').toLowerCase();
+                    const candidates = [norm, `common/${norm}`, `server/${norm}`];
+                    let found = folderItemsList.find(it => {
+                        if (!it.isGithub) return false;
+                        const rel = (it.relativePath || '').replace(/\\/g, '/').toLowerCase();
+                        return candidates.includes(rel) || rel.endsWith('/' + norm);
+                    });
+                    if (!found && expectedExts) {
+                        const base = norm.split('/').pop().replace(/\.[^.]+$/, '');
+                        found = folderItemsList.find(it => {
+                            if (!it.isGithub) return false;
+                            const ext = (it.ext || '').toLowerCase();
+                            const itBase = (it.name || '').toLowerCase().replace(/\.[^.]+$/, '');
+                            return expectedExts.includes(ext) && (itBase === base || itBase === `${base}_texture`);
+                        });
+                    }
+                    return found || null;
+                };
+
+                const findMatchingPngForPath = (relPath) => {
+                    if (!relPath || !Array.isArray(folderItemsList)) return null;
+                    const norm = relPath.replace(/\\/g, '/');
+                    const dir = norm.includes('/') ? norm.slice(0, norm.lastIndexOf('/')).toLowerCase() : '';
+                    const base = norm.split('/').pop().replace(/\.[^.]+$/, '').toLowerCase();
+                    // 1. Mismo directorio y mismo nombre base
+                    let match = folderItemsList.find(it => {
+                        if (!it.isGithub || (it.ext || '').toLowerCase() !== '.png') return false;
+                        const itRel = (it.relativePath || '').replace(/\\/g, '/').toLowerCase();
+                        const itDir = itRel.includes('/') ? itRel.slice(0, itRel.lastIndexOf('/')) : '';
+                        const itBase = (it.name || '').toLowerCase().replace(/\.[^.]+$/, '');
+                        return itDir === dir && (itBase === base || itBase === `${base}_texture` || itBase === 'texture');
+                    });
+                    // 2. Cualquier .png en el mismo directorio
+                    if (!match && dir) {
+                        match = folderItemsList.find(it => {
+                            if (!it.isGithub || (it.ext || '').toLowerCase() !== '.png') return false;
+                            const itRel = (it.relativePath || '').replace(/\\/g, '/').toLowerCase();
+                            const itDir = itRel.includes('/') ? itRel.slice(0, itRel.lastIndexOf('/')) : '';
+                            return itDir === dir;
+                        });
+                    }
+                    return match || null;
+                };
+
+                let parsedJson = null;
+                try { parsedJson = JSON.parse(rawContent); } catch (_) {}
+
+                if (parsedJson && parsedJson.nodes && Array.isArray(parsedJson.nodes)) {
+                    const texItem = findMatchingPngForPath(item.relativePath || item.rel);
+                    let texUrl = null;
+                    if (texItem) {
+                        const texMeta = texItem.rightGithub || texItem.leftGithub;
+                        if (texMeta) {
+                            const texRes = await readGithubBlobUnified({ ...texMeta, name: texItem.name, token: ghToken });
+                            if (texRes?.dataUrl) {
+                                texUrl = texRes.dataUrl;
+                                document.getElementById('det-format').textContent = `${item.kind} (Textura: ${texItem.name})`;
+                            }
+                        }
+                    }
+                    resolved = {
+                        kind: 'blockymodel',
+                        modelContent: rawContent,
+                        referencedModelRel: item.relativePath || item.rel,
+                        textureDataUrl: texUrl,
+                        texturePath: texItem ? texItem.relativePath : null,
+                        size_bytes: rawContent.length
+                    };
+                } else if (parsedJson && !parsedJson.blocks && !parsedJson.elements) {
+                    const modelRef = parsedJson.Model || parsedJson.BlockType?.CustomModel || parsedJson.CustomModel || '';
+                    const texRef = parsedJson.Texture || parsedJson.BlockType?.CustomModelTexture?.[0]?.Texture || parsedJson.CustomModelTexture?.[0]?.Texture || '';
+                    const iconRef = parsedJson.Icon || '';
+
+                    const modelItem = modelRef ? findGithubAssetByRef(modelRef, ['.blockymodel', '.json']) : null;
+                    if (modelItem) {
+                        const modelMeta = modelItem.rightGithub || modelItem.leftGithub;
+                        const modelRes = modelMeta ? await readGithubBlobUnified({ ...modelMeta, name: modelItem.name, token: ghToken }) : null;
+                        let modelJson = null;
+                        try { modelJson = JSON.parse(modelRes?.content || ''); } catch (_) {}
+                        if (modelJson && modelJson.nodes) {
+                            const texItem = (texRef ? findGithubAssetByRef(texRef, ['.png']) : null) || findMatchingPngForPath(modelItem.relativePath);
+                            let texUrl = null;
+                            if (texItem) {
+                                const texMeta = texItem.rightGithub || texItem.leftGithub;
+                                if (texMeta) {
+                                    const texRes = await readGithubBlobUnified({ ...texMeta, name: texItem.name, token: ghToken });
+                                    if (texRes?.dataUrl) texUrl = texRes.dataUrl;
+                                }
+                            }
+                            resolved = {
+                                kind: 'blockymodel',
+                                modelContent: modelRes?.content || '',
+                                referencedModelRel: modelItem.relativePath,
+                                textureDataUrl: texUrl,
+                                texturePath: texItem ? texItem.relativePath : null,
+                                size_bytes: rawContent.length
+                            };
+                        }
+                    } else if (iconRef) {
+                        const iconItem = findGithubAssetByRef(iconRef, ['.png']);
+                        const iconMeta = iconItem ? (iconItem.rightGithub || iconItem.leftGithub) : null;
+                        if (iconMeta) {
+                            const iconRes = await readGithubBlobUnified({ ...iconMeta, name: iconItem.name, token: ghToken });
+                            if (iconRes?.dataUrl) {
+                                resolved = {
+                                    kind: 'item_icon',
+                                    iconDataUrl: iconRes.dataUrl,
+                                    size_bytes: rawContent.length
+                                };
+                            }
+                        }
+                    }
+                }
             } else if (isElectron && window.electronAPI.hycreatorResolveModel) {
                 const workingDir = hycreatorDataSource === 'local' ? (leftFolderPath || rightFolderPath || '') : null;
                 const chObj = hycreatorInfo?.channels && hycreatorInfo.channels[hycreatorActiveChannel];
