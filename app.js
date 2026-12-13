@@ -2285,24 +2285,67 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    async function readGithubBlobUnified({ owner, repo, sha, name, token }) {
+    const ghBlobCache = new Map();
+
+    async function readGithubBlobUnified({ owner, repo, sha, path: filePath, ref, name, token }) {
+        const cacheKey = sha ? `${owner}/${repo}/${sha}` : '';
+        if (cacheKey && ghBlobCache.has(cacheKey)) {
+            return ghBlobCache.get(cacheKey);
+        }
+
+        const cleanToken = (token || '').trim();
+        const dotIdx = (name || '').lastIndexOf('.');
+        const ext = dotIdx >= 0 ? name.slice(dotIdx).toLowerCase() : '';
+
+        // Para repositorios públicos (sin token), usar raw.githubusercontent.com para no agotar el límite de 60 req/h de la API
+        if (!cleanToken && filePath && ref && !isElectron) {
+            try {
+                const encodedPath = filePath.split('/').map(encodeURIComponent).join('/');
+                const rawUrl = `https://raw.githubusercontent.com/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/${encodeURIComponent(ref)}/${encodedPath}`;
+                const rawRes = await fetch(rawUrl);
+                if (rawRes.ok) {
+                    let resultObj;
+                    if (isImage(name)) {
+                        const blob = await rawRes.blob();
+                        const dataUrl = await new Promise((resolve) => {
+                            const reader = new FileReader();
+                            reader.onloadend = () => resolve(reader.result);
+                            reader.readAsDataURL(blob);
+                        });
+                        resultObj = { name, isMedia: true, isImage: true, isVideo: false, dataUrl };
+                    } else {
+                        const content = await rawRes.text();
+                        resultObj = { name, isMedia: false, content };
+                    }
+                    if (cacheKey) ghBlobCache.set(cacheKey, resultObj);
+                    return resultObj;
+                }
+            } catch (_) {
+                // Fallback a API de blobs
+            }
+        }
+
         if (isElectron && window.electronAPI?.readGithubBlob) {
-            return window.electronAPI.readGithubBlob({ owner, repo, sha, name, token });
+            const res = await window.electronAPI.readGithubBlob({ owner, repo, sha, name, token: cleanToken });
+            if (cacheKey && res && !res.error) ghBlobCache.set(cacheKey, res);
+            return res;
         }
         try {
-            const data = await githubApiGetWeb(`/repos/${owner}/${repo}/git/blobs/${sha}`, token);
+            const data = await githubApiGetWeb(`/repos/${owner}/${repo}/git/blobs/${sha}`, cleanToken);
             const rawB64 = (data.content || '').replace(/\n/g, '');
-            const dotIdx = (name || '').lastIndexOf('.');
-            const ext = dotIdx >= 0 ? name.slice(dotIdx).toLowerCase() : '';
+            let resultObj;
             if (isImage(name)) {
                 const mime = ext === '.svg' ? 'image/svg+xml' : ext === '.png' ? 'image/png' : 'image/jpeg';
-                return { name, isMedia: true, isImage: true, isVideo: false, dataUrl: `data:${mime};base64,${rawB64}` };
+                resultObj = { name, isMedia: true, isImage: true, isVideo: false, dataUrl: `data:${mime};base64,${rawB64}` };
+            } else {
+                const bin = atob(rawB64);
+                const bytes = new Uint8Array(bin.length);
+                for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+                const content = new TextDecoder('utf-8').decode(bytes);
+                resultObj = { name, isMedia: false, content };
             }
-            const bin = atob(rawB64);
-            const bytes = new Uint8Array(bin.length);
-            for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-            const content = new TextDecoder('utf-8').decode(bytes);
-            return { name, isMedia: false, content };
+            if (cacheKey) ghBlobCache.set(cacheKey, resultObj);
+            return resultObj;
         } catch (err) {
             return { error: err.message };
         }
@@ -4121,18 +4164,19 @@ document.addEventListener('DOMContentLoaded', () => {
                         hycreatorCatalogItems = res.items || [];
                         hycreatorTotalItems = res.items ? (res.total || 0) : 0;
                     } else {
-                        // Modo Web (o sin backend HyCreator): extraer modelos 3D del repositorio de GitHub comparado
+                        // Modo Web (o sin backend HyCreator): extraer modelos 3D y todos los prefabs del repositorio de GitHub comparado
                         const gh3dItems = (folderItemsList || []).filter(it => {
                             if (!it.isGithub) return false;
                             const relLower = (it.relativePath || '').toLowerCase();
                             const ext = (it.ext || '').toLowerCase();
                             if (['.blockymodel', '.prefab', '.glb', '.gltf', '.obj'].includes(ext)) return true;
-                            if (ext === '.json' && /(model|prefab|block|item|creature|npc|character|monster|animal|mob|prop)/i.test(relLower)) return true;
+                            if (ext === '.json' && /(model|prefab|block|item|creature|npc|character|monster|animal|mob|prop|dungeon|worldgen|structure|building|ruin|village|instance)/i.test(relLower)) return true;
                             return false;
                         }).map(it => {
                             const relLower = (it.relativePath || '').toLowerCase();
                             const isAttachment = /(body_attachments|cosmetics|hair|beard|eyebrow|eyes|mouth)/i.test(relLower);
-                            const kind = relLower.includes('prefab') ? 'Prefabs'
+                            const isPrefab = relLower.endsWith('.prefab.json') || relLower.endsWith('.prefab') || /(^|\/)(prefabs?|worldgen|dungeons?|structures?|instances?)\//i.test(relLower) || relLower.includes('prefab');
+                            const kind = isPrefab ? 'Prefabs'
                                 : (!isAttachment && /(creature|npc|monster|animal|mob|server\/models|characters\/)/i.test(relLower)) ? 'Creatures'
                                 : relLower.includes('item') ? 'Item'
                                 : 'blockymodel';
