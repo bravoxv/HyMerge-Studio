@@ -244,7 +244,11 @@ document.addEventListener('DOMContentLoaded', () => {
             if (models3dViewport) models3dViewport.classList.remove('hidden');
             footerModeLabel.textContent = 'Modo: Modelos 3D y Prefabs Hytale (HyCreator)';
             updateToolbarButtonsState();
+            const wasInit = hycreatorInitialized;
             initHyCreatorModuleIfNeeded();
+            if (wasInit && !isElectron) {
+                fetchCatalogItems();
+            }
         } else {
             modeFoldersBtn.classList.add('active');
             foldersViewport.classList.remove('hidden');
@@ -4115,7 +4119,42 @@ document.addEventListener('DOMContentLoaded', () => {
                         });
 
                         hycreatorCatalogItems = res.items || [];
-                        hycreatorTotalItems = res.total || 0;
+                        hycreatorTotalItems = res.items ? (res.total || 0) : 0;
+                    } else {
+                        // Modo Web (o sin backend HyCreator): extraer modelos 3D del repositorio de GitHub comparado
+                        const gh3dItems = (folderItemsList || []).filter(it => {
+                            if (!it.isGithub) return false;
+                            const relLower = (it.relativePath || '').toLowerCase();
+                            const ext = (it.ext || '').toLowerCase();
+                            if (['.blockymodel', '.prefab', '.glb', '.gltf', '.obj'].includes(ext)) return true;
+                            if (ext === '.json' && /(model|prefab|block|item|creature|character|prop)/i.test(relLower)) return true;
+                            return false;
+                        }).map(it => {
+                            const relLower = (it.relativePath || '').toLowerCase();
+                            const kind = relLower.includes('prefab') ? 'Prefabs'
+                                : relLower.includes('creature') ? 'Creatures'
+                                : relLower.includes('item') ? 'Item'
+                                : 'blockymodel';
+                            return {
+                                name: it.name,
+                                rel: it.relativePath,
+                                kind,
+                                size: it.rightSize || it.leftSize || 0,
+                                githubMeta: it.rightGithub || it.leftGithub
+                            };
+                        });
+
+                        const term = (hycreatorSearchTerm || '').toLowerCase();
+                        const kind = (hycreatorActiveCategory || 'Todos').toLowerCase();
+                        const filtered = gh3dItems.filter(it => {
+                            const matchTerm = !term || it.name.toLowerCase().includes(term) || it.rel.toLowerCase().includes(term);
+                            const matchCat = kind === 'todos' || it.kind.toLowerCase() === kind;
+                            return matchTerm && matchCat;
+                        });
+
+                        hycreatorTotalItems = filtered.length;
+                        const start = (hycreatorCurrentPage - 1) * 40;
+                        hycreatorCatalogItems = filtered.slice(start, start + 40);
                     }
                 } else {
                     // Escanear carpeta local abierta en WinMerge (leftFolderPath o rightFolderPath)
@@ -4142,6 +4181,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 // Renderizar lista en DOM
                 renderCatalogList(itemList);
+                if (hycreatorCatalogItems.length === 0 && !isElectron && itemList) {
+                    itemList.innerHTML = '<div class="empty-list-msg">En modo Web, compara un repositorio de GitHub con modelos (.blockymodel, .json, .obj) o arrastra un archivo 3D al visor.</div>';
+                }
 
                 // Actualizar Paginador y Contador
                 const totalPages = Math.max(1, Math.ceil(hycreatorTotalItems / 40));
@@ -4329,7 +4371,14 @@ document.addEventListener('DOMContentLoaded', () => {
         try {
             let assetData = null;
             let resolved = null;
-            if (isElectron && window.electronAPI.hycreatorResolveModel) {
+            if (item.githubMeta) {
+                const ghToken = (document.getElementById('gh-token-input')?.value || localStorage.getItem('hycreator_gh_token') || '').trim();
+                const ghRes = await readGithubBlobUnified({ ...item.githubMeta, name: item.name, token: ghToken });
+                if (ghRes && ghRes.error) {
+                    throw new Error(ghRes.error);
+                }
+                assetData = { content: ghRes?.content || '', size_bytes: (ghRes?.content || '').length };
+            } else if (isElectron && window.electronAPI.hycreatorResolveModel) {
                 const workingDir = hycreatorDataSource === 'local' ? (leftFolderPath || rightFolderPath || '') : null;
                 const chObj = hycreatorInfo?.channels && hycreatorInfo.channels[hycreatorActiveChannel];
                 resolved = await window.electronAPI.hycreatorResolveModel({
