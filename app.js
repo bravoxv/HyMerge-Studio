@@ -244,7 +244,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (models3dViewport) models3dViewport.classList.remove('hidden');
             footerModeLabel.textContent = 'Modo: Modelos 3D y Prefabs Hytale (HyCreator)';
             updateToolbarButtonsState();
-            const wasInit = hycreatorInitialized;
+            const wasInit = hycreatorModuleInitialized;
             initHyCreatorModuleIfNeeded();
             if (wasInit && !isElectron) {
                 fetchCatalogItems();
