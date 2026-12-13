@@ -968,12 +968,16 @@ ipcMain.handle('shell:openExternal', async (event, url) => {
     return false;
 });
 
-ipcMain.handle('github:listRefs', async (event, { owner, repo, token }) => {
+ipcMain.handle('github:listRefs', async (event, { owner, repo, sha, path: filePath, token }) => {
     try {
         const cleanToken = (token || '').trim();
+        let commitsQuery = `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/commits?per_page=30`;
+        if (sha && String(sha).trim()) commitsQuery += `&sha=${encodeURIComponent(String(sha).trim())}`;
+        if (filePath && String(filePath).trim()) commitsQuery += `&path=${encodeURIComponent(String(filePath).trim())}`;
+
         const [branchesRes, commitsRes] = await Promise.allSettled([
             githubApiGet(`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/branches?per_page=100`, cleanToken),
-            githubApiGet(`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/commits?per_page=20`, cleanToken)
+            githubApiGet(commitsQuery, cleanToken)
         ]);
 
         if (branchesRes.status === 'rejected' && commitsRes.status === 'rejected') {
@@ -988,6 +992,7 @@ ipcMain.handle('github:listRefs', async (event, { owner, repo, token }) => {
             ? commitsRes.value.map(c => ({
                 sha: c.sha,
                 shortSha: (c.sha || '').slice(0, 7),
+                date: c.commit?.author?.date || c.commit?.committer?.date || '',
                 message: (c.commit?.message || '').split('\n')[0].slice(0, 60)
             }))
             : [];

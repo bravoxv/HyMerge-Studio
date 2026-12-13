@@ -2143,15 +2143,19 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    async function listGithubRefsUnified({ owner, repo, token }) {
+    async function listGithubRefsUnified({ owner, repo, sha, path: filePath, token }) {
         if (isElectron && window.electronAPI?.listGithubRefs) {
-            return window.electronAPI.listGithubRefs({ owner, repo, token });
+            return window.electronAPI.listGithubRefs({ owner, repo, sha, path: filePath, token });
         }
         try {
             const cleanToken = (token || '').trim();
+            let commitsQuery = `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/commits?per_page=30`;
+            if (sha && String(sha).trim()) commitsQuery += `&sha=${encodeURIComponent(String(sha).trim())}`;
+            if (filePath && String(filePath).trim()) commitsQuery += `&path=${encodeURIComponent(String(filePath).trim())}`;
+
             const [branchesRes, commitsRes] = await Promise.allSettled([
                 githubApiGetWeb(`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/branches?per_page=100`, cleanToken),
-                githubApiGetWeb(`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/commits?per_page=20`, cleanToken)
+                githubApiGetWeb(commitsQuery, cleanToken)
             ]);
             if (branchesRes.status === 'rejected' && commitsRes.status === 'rejected') {
                 throw branchesRes.reason || commitsRes.reason;
@@ -2163,6 +2167,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 ? commitsRes.value.map(c => ({
                     sha: c.sha,
                     shortSha: (c.sha || '').slice(0, 7),
+                    date: c.commit?.author?.date || c.commit?.committer?.date || '',
                     message: (c.commit?.message || '').split('\n')[0].slice(0, 60)
                 }))
                 : [];
@@ -2539,7 +2544,18 @@ document.addEventListener('DOMContentLoaded', () => {
         urlInput.value = buildGithubRefUrl(owner, repo, refVal, refType, selectedPath, pathType);
     }
 
-    async function populateRefsForSide(side, fullName) {
+    function formatCommitDateShort(iso) {
+        if (!iso) return '';
+        const d = new Date(iso);
+        if (Number.isNaN(d.getTime())) return '';
+        const dd = String(d.getDate()).padStart(2, '0');
+        const mm = String(d.getMonth() + 1).padStart(2, '0');
+        const hh = String(d.getHours()).padStart(2, '0');
+        const mi = String(d.getMinutes()).padStart(2, '0');
+        return `${dd}/${mm} ${hh}:${mi} · `;
+    }
+
+    async function populateRefsForSide(side, fullName, { filePath = '', preferCommitIndex = null, skipFilesReload = false } = {}) {
         const refSelect = side === 'left' ? ghLeftRefSelect : ghRightRefSelect;
         const urlInput = side === 'left' ? ghLeftUrlInput : ghRightUrlInput;
         if (!refSelect) return;
@@ -2549,12 +2565,13 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
+        const prevVal = refSelect.value;
         const repoObj = loadedGhRepos.find(r => r.full_name === fullName);
         const [owner, repo] = fullName.split('/');
         const token = (ghTokenInput?.value || '').trim();
 
-        refSelect.innerHTML = '<option value="">Cargando ramas...</option>';
-        const res = await listGithubRefsUnified({ owner, repo, token });
+        refSelect.innerHTML = '<option value="">Cargando commits y ramas...</option>';
+        const res = await listGithubRefsUnified({ owner, repo, path: filePath, token });
         if (res && res.error) {
             refSelect.innerHTML = `<option value="">Error: ${res.error}</option>`;
             return;
@@ -2565,18 +2582,19 @@ document.addEventListener('DOMContentLoaded', () => {
         const defaultBranch = repoObj?.default_branch || (branches[0]?.name || 'main');
 
         let html = '';
-        if (branches.length > 0) {
-            html += '<optgroup label="Ramas">';
-            for (const b of branches) {
-                const selected = b.name === defaultBranch ? ' selected' : '';
-                html += `<option value="branch:${b.name}"${selected}>${b.name}</option>`;
+        if (commits.length > 0) {
+            const groupLabel = filePath ? `Commits del archivo (${commits.length})` : `Commits recientes (${commits.length})`;
+            html += `<optgroup label="${groupLabel}">`;
+            for (const c of commits) {
+                const dt = formatCommitDateShort(c.date);
+                html += `<option value="commit:${c.sha}">${dt}${c.shortSha} - ${c.message.replace(/</g, '&lt;')}</option>`;
             }
             html += '</optgroup>';
         }
-        if (commits.length > 0) {
-            html += '<optgroup label="Commits recientes">';
-            for (const c of commits) {
-                html += `<option value="commit:${c.sha}">${c.shortSha} - ${c.message.replace(/</g, '&lt;')}</option>`;
+        if (branches.length > 0) {
+            html += '<optgroup label="Ramas">';
+            for (const b of branches) {
+                html += `<option value="branch:${b.name}">${b.name}</option>`;
             }
             html += '</optgroup>';
         }
@@ -2585,12 +2603,22 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         refSelect.innerHTML = html;
 
+        if (preferCommitIndex !== null && commits[preferCommitIndex]) {
+            refSelect.value = `commit:${commits[preferCommitIndex].sha}`;
+        } else if (skipFilesReload && prevVal && Array.from(refSelect.options).some(o => o.value === prevVal)) {
+            refSelect.value = prevVal;
+        } else if (branches.some(b => b.name === defaultBranch)) {
+            refSelect.value = `branch:${defaultBranch}`;
+        }
+
         const chosen = refSelect.value || `branch:${defaultBranch}`;
         const [refType, ...rest] = chosen.split(':');
         const refVal = rest.join(':');
         if (urlInput && refVal) {
-            urlInput.value = buildGithubRefUrl(owner, repo, refVal, refType);
-            populateFilesForSide(side, owner, repo, refVal);
+            updateSideUrlFromSelectors(side);
+            if (!skipFilesReload) {
+                populateFilesForSide(side, owner, repo, refVal);
+            }
         }
     }
 
@@ -2602,6 +2630,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (repoSelect) {
             repoSelect.addEventListener('change', () => {
+                if (fileSelect) fileSelect.value = '';
                 populateRefsForSide(side, repoSelect.value);
             });
         }
@@ -2622,6 +2651,18 @@ document.addEventListener('DOMContentLoaded', () => {
         if (fileSelect) {
             fileSelect.addEventListener('change', () => {
                 updateSideUrlFromSelectors(side);
+                const fullName = repoSelect?.value;
+                const fileRaw = fileSelect.value || '';
+                if (!fullName || !fileRaw) return;
+                const idx = fileRaw.indexOf(':');
+                const selectedPath = idx >= 0 ? fileRaw.slice(idx + 1) : '';
+                if (!selectedPath) return;
+
+                // Cargar commits específicos de ese archivo; en Original sugerir el commit anterior si coincide con Modificado
+                const otherSelect = side === 'left' ? ghRightFileSelect : ghLeftFileSelect;
+                const sameFileBothSides = otherSelect && otherSelect.value === fileRaw;
+                const preferIdx = (side === 'left' && sameFileBothSides) ? 1 : 0;
+                populateRefsForSide(side, fullName, { filePath: selectedPath, preferCommitIndex: preferIdx, skipFilesReload: true });
             });
         }
         if (fileFilter) {
