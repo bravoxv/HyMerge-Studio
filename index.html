@@ -3229,6 +3229,134 @@ body {
     }
 }
 
+.compare-sources-split.compare-sources-single {
+    grid-template-columns: 1fr;
+}
+
+.github-auth-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.github-login-btn {
+    height: 28px;
+    padding: 0 10px;
+    font-size: 0.72rem;
+}
+
+.github-auth-user {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 8px 2px 4px;
+    border-radius: 999px;
+    background: rgba(16, 185, 129, 0.14);
+    border: 1px solid rgba(16, 185, 129, 0.35);
+    font-size: 0.72rem;
+    color: #6ee7b7;
+}
+
+.github-auth-user.hidden {
+    display: none;
+}
+
+.github-auth-avatar {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+.btn-gh-mini {
+    background: transparent;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    color: #cbd5e1;
+    border-radius: 6px;
+    padding: 1px 6px;
+    font-size: 0.68rem;
+    cursor: pointer;
+}
+
+.btn-gh-mini:hover {
+    background: rgba(255, 255, 255, 0.1);
+    color: #ffffff;
+}
+
+.github-helper-note {
+    font-size: 0.72rem;
+    color: #94a3b8;
+    flex: 1;
+}
+
+.gh-auth-modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(2, 6, 23, 0.75);
+    backdrop-filter: blur(6px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+    padding: 16px;
+}
+
+.gh-auth-modal.hidden {
+    display: none;
+}
+
+.gh-auth-modal-card {
+    width: 100%;
+    max-width: 460px;
+    background: #0f172a;
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    border-radius: 14px;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+}
+
+.gh-auth-modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.gh-auth-modal-header h3 {
+    margin: 0;
+    font-size: 0.96rem;
+    color: #e2e8f0;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.gh-auth-modal-desc {
+    margin: 0;
+    font-size: 0.78rem;
+    line-height: 1.45;
+    color: #94a3b8;
+}
+
+.gh-auth-action-btn {
+    justify-content: center;
+    width: 100%;
+}
+
+.gh-auth-action-btn.hidden {
+    display: none;
+}
+
+.gh-auth-modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 4px;
+}
+
 /* Badge de bloque seleccionado en Visor 3D */
 .selected-block-badge {
     display: inline-flex;
@@ -3427,86 +3555,33 @@ body {
 
         <!-- VISTA 1: COMPARACIÓN DE CARPETAS (VISTA PRINCIPAL Y PREDETERMINADA) -->
         <main id="folders-viewport" class="folder-viewport">
-            <div class="compare-sources-split">
-                <!-- Izquierda: Comparar Carpetas Locales -->
-                <div class="folder-selection-card">
-                    <div class="local-panel-header">
-                        <span class="local-panel-badge">
-                            <i data-lucide="folder" style="width:13px;height:13px;"></i>
-                            CARPETAS LOCALES
-                        </span>
-                        <button class="folder-swap-connector" id="btn-swap-folders-mini" title="Intercambiar Carpeta Original y Modificada">
-                            <i data-lucide="arrow-up-down"></i>
-                            <span>Intercambiar</span>
-                        </button>
-                    </div>
-
-                    <!-- Original -->
-                    <div class="folder-box folder-box-orig" id="box-folder-left">
-                        <div class="folder-box-badge badge-orig">
-                            <span class="badge-dot dot-cyan"></span>
-                            ORIGINAL (BASE)
-                        </div>
-                        <div class="folder-box-body">
-                            <div class="folder-avatar avatar-cyan">
-                                <i data-lucide="folder" class="icon-cyan"></i>
-                            </div>
-                            <div class="folder-box-info">
-                                <div id="folder-left-name" class="folder-title" title="Haz clic en Examinar para seleccionar">(Sin carpeta seleccionada)</div>
-                                <div id="folder-left-path" class="folder-subtitle" title="Ruta completa">Haz clic en Examinar para seleccionar ruta...</div>
-                            </div>
-                            <button id="btn-select-left-folder" class="btn btn-browse" title="Seleccionar carpeta original">
-                                <i data-lucide="folder-open"></i>
-                                <span>Examinar...</span>
-                            </button>
-                        </div>
-                    </div>
-
-                    <!-- Modificado -->
-                    <div class="folder-box folder-box-mod" id="box-folder-right">
-                        <div class="folder-box-badge badge-mod">
-                            <span class="badge-dot dot-violet"></span>
-                            MODIFICADO (NUEVO)
-                        </div>
-                        <div class="folder-box-body">
-                            <div class="folder-avatar avatar-violet">
-                                <i data-lucide="folder-git-2" class="icon-violet"></i>
-                            </div>
-                            <div class="folder-box-info">
-                                <div id="folder-right-name" class="folder-title" title="Haz clic en Examinar para seleccionar">(Sin carpeta seleccionada)</div>
-                                <div id="folder-right-path" class="folder-subtitle" title="Ruta completa">Haz clic en Examinar para seleccionar ruta...</div>
-                            </div>
-                            <button id="btn-select-right-folder" class="btn btn-browse" title="Seleccionar carpeta modificada">
-                                <i data-lucide="folder-open"></i>
-                                <span>Examinar...</span>
-                            </button>
-                        </div>
-                    </div>
-
-                    <!-- Botón Principal de Comparación Local -->
-                    <div class="folder-action-wrapper">
-                        <button id="btn-analyze-folders" class="btn btn-compare-main" title="Iniciar análisis de comparación entre las dos carpetas">
-                            <i data-lucide="git-compare"></i>
-                            <span id="label-analyze-btn">Comparar Carpetas</span>
-                        </button>
-                    </div>
-                </div>
-
-                <!-- Derecha: Comparar desde GitHub (por Cuenta o Links) -->
+            <!-- Panel Principal de Comparación GitHub -->
+            <div class="compare-sources-split compare-sources-single">
                 <div id="github-compare-panel" class="github-compare-panel">
                     <div class="github-panel-header">
                         <span class="github-panel-badge">
                             <i data-lucide="github" style="width:13px;height:13px;"></i>
-                            GITHUB (CUENTA SIN TOKEN O LINKS)
+                            GITHUB — REPOSITORIOS Y LINKS
                         </span>
-                        <span id="gh-account-status" class="github-account-status">Público sin token</span>
+                        <div class="github-auth-bar">
+                            <span id="gh-account-status" class="github-account-status">Público (sin sesión)</span>
+                            <div id="gh-auth-user" class="github-auth-user hidden">
+                                <img id="gh-auth-avatar" class="github-auth-avatar" src="" alt="Avatar">
+                                <span id="gh-auth-username">@usuario</span>
+                                <button id="btn-gh-logout" class="btn-gh-mini" title="Cerrar sesión de GitHub">Salir</button>
+                            </div>
+                            <button id="btn-gh-login" class="btn btn-browse github-login-btn" title="Iniciar sesión con tu cuenta de GitHub para ver repositorios privados propios o compartidos">
+                                <i data-lucide="log-in"></i>
+                                <span>Iniciar sesión</span>
+                            </button>
+                        </div>
                     </div>
                     <div class="github-compare-row github-account-row">
                         <div class="github-input-group">
-                            <label for="gh-account-input">Cuenta GitHub (usuario / org):</label>
-                            <input id="gh-account-input" type="text" class="github-url-input" placeholder="Ej: bravoxv">
+                            <label for="gh-account-input">Cuenta GitHub (usuario / org — opcional si iniciaste sesión):</label>
+                            <input id="gh-account-input" type="text" class="github-url-input" placeholder="Ej: bravoxv (deja vacío para ver todos tus repos al iniciar sesión)">
                         </div>
-                        <button id="btn-load-gh-repos" class="btn btn-browse github-load-btn" title="Cargar repositorios públicos de la cuenta (sin token necesario)">
+                        <button id="btn-load-gh-repos" class="btn btn-browse github-load-btn" title="Cargar repositorios de la cuenta">
                             <i data-lucide="folder-git-2"></i>
                             <span>Cargar Repos</span>
                         </button>
@@ -3546,14 +3621,40 @@ body {
                         </div>
                     </div>
                     <div class="github-compare-row github-bottom-row">
-                        <div class="github-input-group github-token-group">
-                            <label for="gh-token-input">Token GitHub (opcional, solo repos privados):</label>
-                            <input id="gh-token-input" type="password" class="github-url-input" placeholder="Opcional (ghp_... / github_pat_...)">
-                        </div>
+                        <span class="github-helper-note">Pega cualquier URL de GitHub o elige una cuenta/repo arriba y pulsa Comparar.</span>
                         <button id="btn-compare-github" class="btn btn-compare-main github-compare-btn" title="Comparar los dos links directamente desde GitHub">
                             <i data-lucide="git-compare"></i>
                             <span>Comparar GitHub</span>
                         </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Modal oculto para iniciar sesión con GitHub (acceso a repos privados propios o compartidos) -->
+            <div id="gh-auth-modal" class="gh-auth-modal hidden" role="dialog" aria-modal="true" aria-labelledby="gh-auth-modal-title">
+                <div class="gh-auth-modal-card">
+                    <div class="gh-auth-modal-header">
+                        <h3 id="gh-auth-modal-title"><i data-lucide="github"></i> Iniciar sesión con GitHub</h3>
+                        <button id="btn-gh-close-modal" class="btn-gh-mini" title="Cerrar">✕</button>
+                    </div>
+                    <p class="gh-auth-modal-desc">
+                        No necesitas iniciar sesión para explorar repositorios públicos. Inicia sesión solo para acceder a tus repositorios privados o a repositorios privados de otros usuarios que te hayan dado acceso.
+                    </p>
+                    <button id="btn-gh-detect-local" class="btn btn-browse gh-auth-action-btn hidden">
+                        <i data-lucide="key-round"></i>
+                        <span>Detectar sesión local automáticamente (Git / GitHub CLI)</span>
+                    </button>
+                    <button id="btn-gh-authorize-web" class="btn btn-browse gh-auth-action-btn">
+                        <i data-lucide="external-link"></i>
+                        <span>1. Autorizar cuenta en GitHub (abre GitHub)</span>
+                    </button>
+                    <div class="github-input-group">
+                        <label for="gh-token-input">2. Pega la clave de autorización de tu cuenta:</label>
+                        <input id="gh-token-input" type="password" class="github-url-input" placeholder="ghp_... / github_pat_...">
+                    </div>
+                    <div class="gh-auth-modal-actions">
+                        <button id="btn-gh-cancel-login" class="btn btn-browse">Cancelar</button>
+                        <button id="btn-gh-confirm-login" class="btn btn-compare-main">Conectar cuenta</button>
                     </div>
                 </div>
             </div>
@@ -4525,6 +4626,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function checkAnalyzeButtonState() {
+        if (!btnAnalyzeFolders) return;
         if (leftFolderPath && rightFolderPath) {
             btnAnalyzeFolders.classList.add('btn-analyze-ready');
             btnAnalyzeFolders.title = '¡2 Carpetas listas! Haz clic para iniciar la comparación.';
@@ -4544,9 +4646,11 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!rightFolderPath) return;
         }
 
-        btnAnalyzeFolders.disabled = true;
-        btnAnalyzeFolders.innerHTML = `<i data-lucide="loader" class="spin"></i> <span>Comparando...</span>`;
-        if (window.lucide) lucide.createIcons();
+        if (btnAnalyzeFolders) {
+            btnAnalyzeFolders.disabled = true;
+            btnAnalyzeFolders.innerHTML = `<i data-lucide="loader" class="spin"></i> <span>Comparando...</span>`;
+            if (window.lucide) lucide.createIcons();
+        }
 
         if (statusDot) statusDot.className = 'status-indicator busy';
         footerMessage.textContent = 'Analizando estructura de carpetas en segundo plano...';
@@ -4580,9 +4684,11 @@ document.addEventListener('DOMContentLoaded', () => {
             footerMessage.textContent = 'Error al comparar carpetas.';
         } finally {
             if (unlisten) unlisten();
-            btnAnalyzeFolders.disabled = false;
-            btnAnalyzeFolders.innerHTML = `<i data-lucide="git-compare"></i> <span>Comparar Carpetas</span>`;
-            if (window.lucide) lucide.createIcons();
+            if (btnAnalyzeFolders) {
+                btnAnalyzeFolders.disabled = false;
+                btnAnalyzeFolders.innerHTML = `<i data-lucide="git-compare"></i> <span>Comparar Carpetas</span>`;
+                if (window.lucide) lucide.createIcons();
+            }
             if (statusDot) statusDot.className = 'status-indicator ready';
         }
     }
@@ -6144,7 +6250,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // --- ACCIONES DE COMPARACION UNIFICADA ---
-    btnAnalyzeFolders.addEventListener('click', triggerFoldersComparison);
+    if (btnAnalyzeFolders) btnAnalyzeFolders.addEventListener('click', triggerFoldersComparison);
 
     const btnToggleGithub = document.getElementById('btn-toggle-github-compare');
     const githubComparePanel = document.getElementById('github-compare-panel');
@@ -6289,8 +6395,28 @@ document.addEventListener('DOMContentLoaded', () => {
             return window.electronAPI.listGithubRepos({ account, token });
         }
         try {
-            const username = parseGithubAccountWeb(account);
             const cleanToken = (token || '').trim();
+            const rawAccount = (account || '').trim();
+            if (!rawAccount && cleanToken) {
+                const [userInfo, authRepos] = await Promise.all([
+                    githubApiGetWeb('/user', cleanToken).catch(() => ({ login: 'cuenta' })),
+                    githubApiGetWeb('/user/repos?per_page=100&sort=updated&affiliation=owner,collaborator,organization_member', cleanToken)
+                ]);
+                const list = (Array.isArray(authRepos) ? authRepos : [])
+                    .sort((a, b) => new Date(b.updated_at || 0) - new Date(a.updated_at || 0))
+                    .map(r => ({
+                        name: r.name,
+                        full_name: r.full_name,
+                        owner: r.owner?.login || userInfo?.login || '',
+                        private: Boolean(r.private),
+                        default_branch: r.default_branch || 'main',
+                        html_url: r.html_url,
+                        updated_at: r.updated_at
+                    }));
+                return { account: userInfo?.login || 'Mi cuenta', repos: list };
+            }
+
+            const username = parseGithubAccountWeb(rawAccount);
             let repos = [];
             try {
                 repos = await githubApiGetWeb(`/users/${encodeURIComponent(username)}/repos?per_page=100&sort=updated&type=all`, cleanToken);
@@ -6463,19 +6589,140 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
+    const ghAuthUser = document.getElementById('gh-auth-user');
+    const ghAuthAvatar = document.getElementById('gh-auth-avatar');
+    const ghAuthUsername = document.getElementById('gh-auth-username');
+    const btnGhLogin = document.getElementById('btn-gh-login');
+    const btnGhLogout = document.getElementById('btn-gh-logout');
+    const ghAuthModal = document.getElementById('gh-auth-modal');
+    const btnGhCloseModal = document.getElementById('btn-gh-close-modal');
+    const btnGhCancelLogin = document.getElementById('btn-gh-cancel-login');
+    const btnGhConfirmLogin = document.getElementById('btn-gh-confirm-login');
+    const btnGhDetectLocal = document.getElementById('btn-gh-detect-local');
+    const btnGhAuthorizeWeb = document.getElementById('btn-gh-authorize-web');
+
+    async function fetchGithubUserUnified(token) {
+        if (isElectron && window.electronAPI?.getGithubUser) {
+            return window.electronAPI.getGithubUser({ token });
+        }
+        try {
+            const u = await githubApiGetWeb('/user', token);
+            return { login: u.login, name: u.name || u.login, avatar_url: u.avatar_url || '' };
+        } catch (err) {
+            return { error: err.message };
+        }
+    }
+
+    function applyGithubSessionUI(user) {
+        if (user && user.login) {
+            if (ghAuthUser) ghAuthUser.classList.remove('hidden');
+            if (ghAuthUsername) ghAuthUsername.textContent = `@${user.login}`;
+            if (ghAuthAvatar && user.avatar_url) ghAuthAvatar.src = user.avatar_url;
+            if (btnGhLogin) btnGhLogin.classList.add('hidden');
+            if (ghAccountStatus) ghAccountStatus.textContent = 'Sesión iniciada (incluye privados compartidos)';
+        } else {
+            if (ghAuthUser) ghAuthUser.classList.add('hidden');
+            if (btnGhLogin) btnGhLogin.classList.remove('hidden');
+            if (ghAccountStatus) ghAccountStatus.textContent = 'Público (sin sesión)';
+        }
+    }
+
+    function closeGhAuthModal() {
+        if (ghAuthModal) ghAuthModal.classList.add('hidden');
+    }
+
     if (ghTokenInput) {
         const savedToken = localStorage.getItem('hycreator_gh_token');
-        if (savedToken) ghTokenInput.value = savedToken;
-        const syncTokenStatus = () => {
-            const hasToken = Boolean(ghTokenInput.value.trim());
-            localStorage.setItem('hycreator_gh_token', ghTokenInput.value.trim());
-            if (ghAccountStatus) {
-                ghAccountStatus.textContent = hasToken ? 'Con token (incluye privados)' : 'Público sin token';
+        if (savedToken) {
+            ghTokenInput.value = savedToken;
+            fetchGithubUserUnified(savedToken).then((u) => {
+                if (u && !u.error) applyGithubSessionUI(u);
+                else applyGithubSessionUI(null);
+            });
+        } else {
+            applyGithubSessionUI(null);
+        }
+    }
+
+    if (btnGhLogin && ghAuthModal) {
+        btnGhLogin.addEventListener('click', () => {
+            if (btnGhDetectLocal) {
+                btnGhDetectLocal.classList.toggle('hidden', !(isElectron && window.electronAPI?.detectGithubSession));
             }
-        };
-        syncTokenStatus();
-        ghTokenInput.addEventListener('change', syncTokenStatus);
-        ghTokenInput.addEventListener('input', syncTokenStatus);
+            ghAuthModal.classList.remove('hidden');
+        });
+    }
+    if (btnGhCloseModal) btnGhCloseModal.addEventListener('click', closeGhAuthModal);
+    if (btnGhCancelLogin) btnGhCancelLogin.addEventListener('click', closeGhAuthModal);
+    if (ghAuthModal) {
+        ghAuthModal.addEventListener('click', (e) => {
+            if (e.target === ghAuthModal) closeGhAuthModal();
+        });
+    }
+
+    if (btnGhAuthorizeWeb) {
+        btnGhAuthorizeWeb.addEventListener('click', () => {
+            const authUrl = 'https://github.com/settings/tokens/new?scopes=repo,read:org&description=HyMerge-Studio';
+            if (isElectron && window.electronAPI?.openExternalUrl) {
+                window.electronAPI.openExternalUrl(authUrl);
+            } else {
+                window.open(authUrl, '_blank', 'noopener,noreferrer');
+            }
+        });
+    }
+
+    if (btnGhDetectLocal) {
+        btnGhDetectLocal.addEventListener('click', async () => {
+            if (!isElectron || !window.electronAPI?.detectGithubSession) return;
+            btnGhDetectLocal.disabled = true;
+            try {
+                const res = await window.electronAPI.detectGithubSession();
+                if (res && res.found && res.token && res.user) {
+                    if (ghTokenInput) ghTokenInput.value = res.token;
+                    localStorage.setItem('hycreator_gh_token', res.token);
+                    applyGithubSessionUI(res.user);
+                    closeGhAuthModal();
+                    loadGithubAccountRepos();
+                } else {
+                    alert('No se detectó una sesión activa de GitHub en Git o GitHub CLI. Usa el botón de autorizar cuenta en GitHub.');
+                }
+            } finally {
+                btnGhDetectLocal.disabled = false;
+            }
+        });
+    }
+
+    if (btnGhConfirmLogin) {
+        btnGhConfirmLogin.addEventListener('click', async () => {
+            const token = (ghTokenInput?.value || '').trim();
+            if (!token) {
+                alert('Ingresa la clave de autorización de tu cuenta de GitHub.');
+                return;
+            }
+            btnGhConfirmLogin.disabled = true;
+            try {
+                const user = await fetchGithubUserUnified(token);
+                if (user && !user.error) {
+                    localStorage.setItem('hycreator_gh_token', token);
+                    applyGithubSessionUI(user);
+                    closeGhAuthModal();
+                    loadGithubAccountRepos();
+                } else {
+                    alert(`No se pudo iniciar sesión: ${user?.error || 'Clave inválida'}`);
+                }
+            } finally {
+                btnGhConfirmLogin.disabled = false;
+            }
+        });
+    }
+
+    if (btnGhLogout) {
+        btnGhLogout.addEventListener('click', () => {
+            localStorage.removeItem('hycreator_gh_token');
+            if (ghTokenInput) ghTokenInput.value = '';
+            applyGithubSessionUI(null);
+            footerMessage.textContent = 'Sesión de GitHub cerrada (modo público sin token).';
+        });
     }
 
     if (ghAccountInput) {
@@ -6579,11 +6826,11 @@ document.addEventListener('DOMContentLoaded', () => {
     async function loadGithubAccountRepos() {
         const account = (ghAccountInput?.value || '').trim();
         const token = (ghTokenInput?.value || '').trim();
-        if (!account) {
-            alert('Ingresa una cuenta o usuario de GitHub (por ejemplo: bravoxv).');
+        if (!account && !token) {
+            alert('Ingresa una cuenta o usuario de GitHub (por ejemplo: bravoxv), o inicia sesión para ver tus repositorios privados.');
             return;
         }
-        localStorage.setItem('hycreator_gh_account', account);
+        if (account) localStorage.setItem('hycreator_gh_account', account);
         if (token) localStorage.setItem('hycreator_gh_token', token);
 
         if (btnLoadGhRepos) {
@@ -6608,7 +6855,11 @@ document.addEventListener('DOMContentLoaded', () => {
             }
 
             const optionsHtml = ['<option value="">-- Selecciona repositorio --</option>']
-                .concat(loadedGhRepos.map(r => `<option value="${r.full_name}">${r.private ? '🔒 ' : ''}${r.name}</option>`))
+                .concat(loadedGhRepos.map(r => {
+                    const showFull = !account || r.owner.toLowerCase() !== (res.account || '').toLowerCase();
+                    const label = showFull ? r.full_name : r.name;
+                    return `<option value="${r.full_name}">${r.private ? '🔒 ' : ''}${label}</option>`;
+                }))
                 .join('');
 
             if (ghLeftRepoSelect) ghLeftRepoSelect.innerHTML = optionsHtml;
@@ -6709,8 +6960,8 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
     }
-    btnSelectLeftFolder.addEventListener('click', () => selectFolder('left'));
-    btnSelectRightFolder.addEventListener('click', () => selectFolder('right'));
+    if (btnSelectLeftFolder) btnSelectLeftFolder.addEventListener('click', () => selectFolder('left'));
+    if (btnSelectRightFolder) btnSelectRightFolder.addEventListener('click', () => selectFolder('right'));
 
     if (boxFolderLeft) {
         boxFolderLeft.addEventListener('click', (e) => {
