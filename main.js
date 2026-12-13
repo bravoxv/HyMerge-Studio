@@ -558,6 +558,7 @@ function parseGithubUrl(rawUrl) {
     const repo = parts[1].replace(/\.git$/i, '');
     let ref = 'HEAD';
     let subpath = '';
+    let filePath = '';
 
     if (parts[2] === 'commit' && parts[3]) {
         ref = parts[3];
@@ -566,10 +567,10 @@ function parseGithubUrl(rawUrl) {
         if (parts.length > 4) subpath = parts.slice(4).join('/');
     } else if (parts[2] === 'blob' && parts[3]) {
         ref = parts[3];
-        if (parts.length > 4) subpath = parts.slice(4, -1).join('/');
+        if (parts.length > 4) filePath = parts.slice(4).join('/');
     }
 
-    return { owner, repo, ref, subpath };
+    return { owner, repo, ref, subpath, filePath };
 }
 
 function githubApiGet(apiPath, token) {
@@ -613,9 +614,18 @@ function githubApiGet(apiPath, token) {
     });
 }
 
-async function fetchGithubTreeMap(parsed, token) {
-    const { owner, repo, ref, subpath } = parsed;
+async function fetchGithubTreeMap(parsed, token, singleFileKey = null) {
+    const { owner, repo, ref, subpath, filePath } = parsed;
     let treeSha = ref;
+
+    if (filePath) {
+        const encodedPath = filePath.split('/').map(encodeURIComponent).join('/');
+        const fileData = await githubApiGet(`/repos/${owner}/${repo}/contents/${encodedPath}?ref=${encodeURIComponent(ref)}`, token);
+        const map = new Map();
+        const key = singleFileKey || filePath;
+        map.set(key, { path: fileData.path || filePath, sha: fileData.sha, size: fileData.size || 0 });
+        return map;
+    }
 
     // Si hay subcarpeta, intentar resolver primero el SHA del árbol de la subcarpeta para evitar truncamiento
     if (subpath) {
@@ -679,9 +689,15 @@ ipcMain.handle('github:compare', async (event, { leftUrl, rightUrl, token }) => 
             message: `Consultando árbol de GitHub (${leftParsed.owner}/${leftParsed.repo} @ ${leftParsed.ref.slice(0, 7)})...`
         });
 
+        const singleFileKey = (leftParsed.filePath && rightParsed.filePath)
+            ? (leftParsed.filePath === rightParsed.filePath
+                ? leftParsed.filePath
+                : `${path.posix.basename(leftParsed.filePath)} ↔ ${path.posix.basename(rightParsed.filePath)}`)
+            : null;
+
         const [leftMap, rightMap] = await Promise.all([
-            fetchGithubTreeMap(leftParsed, token),
-            fetchGithubTreeMap(rightParsed, token)
+            fetchGithubTreeMap(leftParsed, token, singleFileKey),
+            fetchGithubTreeMap(rightParsed, token, singleFileKey)
         ]);
 
         const resultMap = new Map();
@@ -977,6 +993,23 @@ ipcMain.handle('github:listRefs', async (event, { owner, repo, token }) => {
             : [];
 
         return { branches, commits };
+    } catch (err) {
+        return { error: err.message };
+    }
+});
+
+ipcMain.handle('github:listFiles', async (event, { owner, repo, ref, token }) => {
+    try {
+        const cleanToken = (token || '').trim();
+        const targetRef = (ref || 'HEAD').trim();
+        const data = await githubApiGet(`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/git/trees/${encodeURIComponent(targetRef)}?recursive=1`, cleanToken);
+        const files = [];
+        const folders = [];
+        for (const entry of (data.tree || [])) {
+            if (entry.type === 'blob') files.push(entry.path);
+            else if (entry.type === 'tree') folders.push(entry.path);
+        }
+        return { files, folders, truncated: Boolean(data.truncated) };
     } catch (err) {
         return { error: err.message };
     }

@@ -1932,8 +1932,12 @@ document.addEventListener('DOMContentLoaded', () => {
     const ghAccountSelectors = document.getElementById('gh-account-selectors');
     const ghLeftRepoSelect = document.getElementById('gh-left-repo');
     const ghLeftRefSelect = document.getElementById('gh-left-ref');
+    const ghLeftFileSelect = document.getElementById('gh-left-file');
+    const ghLeftFileFilter = document.getElementById('gh-left-file-filter');
     const ghRightRepoSelect = document.getElementById('gh-right-repo');
     const ghRightRefSelect = document.getElementById('gh-right-ref');
+    const ghRightFileSelect = document.getElementById('gh-right-file');
+    const ghRightFileFilter = document.getElementById('gh-right-file-filter');
     const ghLeftUrlInput = document.getElementById('gh-left-url');
     const ghRightUrlInput = document.getElementById('gh-right-url');
     const ghTokenInput = document.getElementById('gh-token-input');
@@ -2002,6 +2006,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const repo = parts[1].replace(/\.git$/i, '');
         let ref = 'HEAD';
         let subpath = '';
+        let filePath = '';
         if (parts[2] === 'commit' && parts[3]) {
             ref = parts[3];
         } else if (parts[2] === 'tree' && parts[3]) {
@@ -2009,13 +2014,21 @@ document.addEventListener('DOMContentLoaded', () => {
             if (parts.length > 4) subpath = parts.slice(4).join('/');
         } else if (parts[2] === 'blob' && parts[3]) {
             ref = parts[3];
-            if (parts.length > 4) subpath = parts.slice(4, -1).join('/');
+            if (parts.length > 4) filePath = parts.slice(4).join('/');
         }
-        return { owner, repo, ref, subpath };
+        return { owner, repo, ref, subpath, filePath };
     }
 
-    async function fetchGithubTreeMapWeb(parsed, token) {
-        const { owner, repo, ref, subpath } = parsed;
+    async function fetchGithubTreeMapWeb(parsed, token, singleFileKey = null) {
+        const { owner, repo, ref, subpath, filePath } = parsed;
+        if (filePath) {
+            const encodedPath = filePath.split('/').map(encodeURIComponent).join('/');
+            const fileData = await githubApiGetWeb(`/repos/${owner}/${repo}/contents/${encodedPath}?ref=${encodeURIComponent(ref)}`, token);
+            const map = new Map();
+            const key = singleFileKey || filePath;
+            map.set(key, { path: fileData.path || filePath, sha: fileData.sha, size: fileData.size || 0 });
+            return map;
+        }
         if (subpath) {
             try {
                 const rootTree = await githubApiGetWeb(`/repos/${owner}/${repo}/git/trees/${encodeURIComponent(ref)}`, token);
@@ -2159,6 +2172,26 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
+    async function listGithubFilesUnified({ owner, repo, ref, token }) {
+        if (isElectron && window.electronAPI?.listGithubFiles) {
+            return window.electronAPI.listGithubFiles({ owner, repo, ref, token });
+        }
+        try {
+            const cleanToken = (token || '').trim();
+            const targetRef = (ref || 'HEAD').trim();
+            const data = await githubApiGetWeb(`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/git/trees/${encodeURIComponent(targetRef)}?recursive=1`, cleanToken);
+            const files = [];
+            const folders = [];
+            for (const entry of (data.tree || [])) {
+                if (entry.type === 'blob') files.push(entry.path);
+                else if (entry.type === 'tree') folders.push(entry.path);
+            }
+            return { files, folders, truncated: Boolean(data.truncated) };
+        } catch (err) {
+            return { error: err.message };
+        }
+    }
+
     async function compareGithubUnified({ leftUrl, rightUrl, token }) {
         if (isElectron && window.electronAPI?.compareGithub) {
             return window.electronAPI.compareGithub({ leftUrl, rightUrl, token });
@@ -2166,9 +2199,14 @@ document.addEventListener('DOMContentLoaded', () => {
         try {
             const leftParsed = parseGithubUrlWeb(leftUrl);
             const rightParsed = parseGithubUrlWeb(rightUrl);
+            const singleFileKey = (leftParsed.filePath && rightParsed.filePath)
+                ? (leftParsed.filePath === rightParsed.filePath
+                    ? leftParsed.filePath
+                    : `${leftParsed.filePath.split('/').pop()} ↔ ${rightParsed.filePath.split('/').pop()}`)
+                : null;
             const [leftMap, rightMap] = await Promise.all([
-                fetchGithubTreeMapWeb(leftParsed, token),
-                fetchGithubTreeMapWeb(rightParsed, token)
+                fetchGithubTreeMapWeb(leftParsed, token, singleFileKey),
+                fetchGithubTreeMapWeb(rightParsed, token, singleFileKey)
             ]);
             const resultMap = new Map();
             for (const [rel, f] of leftMap.entries()) {
@@ -2406,12 +2444,99 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     let loadedGhRepos = [];
+    const loadedGhSideEntries = { left: [], right: [] };
 
-    function buildGithubRefUrl(owner, repo, refValue, refType) {
+    function buildGithubRefUrl(owner, repo, refValue, refType, selectedPath = '', pathType = '') {
+        if (selectedPath) {
+            const encodedPath = selectedPath.split('/').map(encodeURIComponent).join('/');
+            if (pathType === 'file') {
+                return `https://github.com/${owner}/${repo}/blob/${refValue}/${encodedPath}`;
+            }
+            return `https://github.com/${owner}/${repo}/tree/${refValue}/${encodedPath}`;
+        }
         if (refType === 'commit') {
             return `https://github.com/${owner}/${repo}/commit/${refValue}`;
         }
         return `https://github.com/${owner}/${repo}/tree/${refValue}`;
+    }
+
+    function renderSideFileOptions(side, filterText = '') {
+        const fileSelect = side === 'left' ? ghLeftFileSelect : ghRightFileSelect;
+        if (!fileSelect) return;
+        const prevVal = fileSelect.value;
+        const q = (filterText || '').trim().toLowerCase();
+        const entries = loadedGhSideEntries[side] || [];
+        const filtered = q ? entries.filter(e => e.path.toLowerCase().includes(q)) : entries;
+
+        let html = '<option value="">(Todo el repositorio)</option>';
+        const folders = filtered.filter(e => e.type === 'folder').slice(0, 150);
+        const files = filtered.filter(e => e.type === 'file').slice(0, 400);
+
+        if (files.length > 0) {
+            html += `<optgroup label="Archivos (${files.length})">`;
+            for (const f of files) {
+                const esc = f.path.replace(/"/g, '&quot;');
+                html += `<option value="file:${esc}">📄 ${f.path.replace(/</g, '&lt;')}</option>`;
+            }
+            html += '</optgroup>';
+        }
+        if (folders.length > 0) {
+            html += `<optgroup label="Carpetas (${folders.length})">`;
+            for (const d of folders) {
+                const esc = d.path.replace(/"/g, '&quot;');
+                html += `<option value="folder:${esc}">📁 ${d.path.replace(/</g, '&lt;')}/</option>`;
+            }
+            html += '</optgroup>';
+        }
+        fileSelect.innerHTML = html;
+        if (prevVal && Array.from(fileSelect.options).some(o => o.value === prevVal)) {
+            fileSelect.value = prevVal;
+        }
+    }
+
+    async function populateFilesForSide(side, owner, repo, ref) {
+        const fileSelect = side === 'left' ? ghLeftFileSelect : ghRightFileSelect;
+        const filterInput = side === 'left' ? ghLeftFileFilter : ghRightFileFilter;
+        if (!fileSelect || !owner || !repo || !ref) return;
+
+        fileSelect.innerHTML = '<option value="">Cargando archivos...</option>';
+        const token = (ghTokenInput?.value || '').trim();
+        const res = await listGithubFilesUnified({ owner, repo, ref, token });
+        if (res && res.error) {
+            loadedGhSideEntries[side] = [];
+            fileSelect.innerHTML = '<option value="">(Todo el repositorio)</option>';
+            return;
+        }
+        const entries = [];
+        for (const f of (res?.files || [])) entries.push({ type: 'file', path: f });
+        for (const d of (res?.folders || [])) entries.push({ type: 'folder', path: d });
+        loadedGhSideEntries[side] = entries;
+        renderSideFileOptions(side, filterInput?.value || '');
+    }
+
+    function updateSideUrlFromSelectors(side) {
+        const repoSelect = side === 'left' ? ghLeftRepoSelect : ghRightRepoSelect;
+        const refSelect = side === 'left' ? ghLeftRefSelect : ghRightRefSelect;
+        const fileSelect = side === 'left' ? ghLeftFileSelect : ghRightFileSelect;
+        const urlInput = side === 'left' ? ghLeftUrlInput : ghRightUrlInput;
+
+        const fullName = repoSelect?.value;
+        const refRaw = refSelect?.value;
+        if (!fullName || !refRaw || !urlInput) return;
+        const [owner, repo] = fullName.split('/');
+        const [refType, ...rest] = refRaw.split(':');
+        const refVal = rest.join(':');
+        if (!refVal) return;
+
+        const fileRaw = fileSelect?.value || '';
+        let pathType = '';
+        let selectedPath = '';
+        if (fileRaw) {
+            const idx = fileRaw.indexOf(':');
+            pathType = fileRaw.slice(0, idx);
+            selectedPath = fileRaw.slice(idx + 1);
+        }
+        urlInput.value = buildGithubRefUrl(owner, repo, refVal, refType, selectedPath, pathType);
     }
 
     async function populateRefsForSide(side, fullName) {
@@ -2465,13 +2590,15 @@ document.addEventListener('DOMContentLoaded', () => {
         const refVal = rest.join(':');
         if (urlInput && refVal) {
             urlInput.value = buildGithubRefUrl(owner, repo, refVal, refType);
+            populateFilesForSide(side, owner, repo, refVal);
         }
     }
 
     function wireSideSelectors(side) {
         const repoSelect = side === 'left' ? ghLeftRepoSelect : ghRightRepoSelect;
         const refSelect = side === 'left' ? ghLeftRefSelect : ghRightRefSelect;
-        const urlInput = side === 'left' ? ghLeftUrlInput : ghRightUrlInput;
+        const fileSelect = side === 'left' ? ghLeftFileSelect : ghRightFileSelect;
+        const fileFilter = side === 'left' ? ghLeftFileFilter : ghRightFileFilter;
 
         if (repoSelect) {
             repoSelect.addEventListener('change', () => {
@@ -2482,13 +2609,24 @@ document.addEventListener('DOMContentLoaded', () => {
             refSelect.addEventListener('change', () => {
                 const fullName = repoSelect?.value;
                 const val = refSelect.value;
-                if (!fullName || !val || !urlInput) return;
+                if (!fullName || !val) return;
                 const [owner, repo] = fullName.split('/');
                 const [refType, ...rest] = val.split(':');
                 const refVal = rest.join(':');
                 if (refVal) {
-                    urlInput.value = buildGithubRefUrl(owner, repo, refVal, refType);
+                    updateSideUrlFromSelectors(side);
+                    populateFilesForSide(side, owner, repo, refVal);
                 }
+            });
+        }
+        if (fileSelect) {
+            fileSelect.addEventListener('change', () => {
+                updateSideUrlFromSelectors(side);
+            });
+        }
+        if (fileFilter) {
+            fileFilter.addEventListener('input', () => {
+                renderSideFileOptions(side, fileFilter.value);
             });
         }
     }
@@ -2620,6 +2758,9 @@ document.addEventListener('DOMContentLoaded', () => {
                     if (folderRightPathLabel) folderRightPathLabel.textContent = rightUrl;
                     processComparisonResults(folderItemsList);
                     footerMessage.textContent = `GitHub comparado: ${folderItemsList.length.toLocaleString()} archivos indexados.`;
+                    if (folderItemsList.length === 1) {
+                        inspectFolderFile(folderItemsList[0]);
+                    }
                 }
             } catch (err) {
                 alert(`Error comparando GitHub: ${err.message}`);

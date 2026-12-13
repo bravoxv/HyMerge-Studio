@@ -25,6 +25,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
     readGithubBlob: (params) => ipcRenderer.invoke('github:readBlob', params),
     listGithubRepos: (params) => ipcRenderer.invoke('github:listRepos', params),
     listGithubRefs: (params) => ipcRenderer.invoke('github:listRefs', params),
+    listGithubFiles: (params) => ipcRenderer.invoke('github:listFiles', params),
     getGithubUser: (params) => ipcRenderer.invoke('github:getUser', params),
     detectGithubSession: () => ipcRenderer.invoke('github:detectLocalSession'),
     openExternalUrl: (url) => ipcRenderer.invoke('shell:openExternal', url)
