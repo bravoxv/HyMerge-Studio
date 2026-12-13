@@ -8482,18 +8482,20 @@ document.addEventListener('DOMContentLoaded', () => {
                             return false;
                         }).map(it => {
                             const relLower = (it.relativePath || '').toLowerCase();
+                            const isAttachment = /(body_attachments|cosmetics|hair|beard|eyebrow|eyes|mouth)/i.test(relLower);
                             const kind = relLower.includes('prefab') ? 'Prefabs'
-                                : /(creature|npc|character|monster|animal|mob|server\/models)/i.test(relLower) ? 'Creatures'
+                                : (!isAttachment && /(creature|npc|monster|animal|mob|server\/models|characters\/)/i.test(relLower)) ? 'Creatures'
                                 : relLower.includes('item') ? 'Item'
                                 : 'blockymodel';
                             return {
                                 name: it.name,
                                 rel: it.relativePath,
                                 kind,
+                                isServerModel: relLower.startsWith('server/models/'),
                                 size: it.rightSize || it.leftSize || 0,
                                 githubMeta: it.rightGithub || it.leftGithub
                             };
-                        });
+                        }).sort((a, b) => (b.isServerModel ? 1 : 0) - (a.isServerModel ? 1 : 0));
 
                         const term = (hycreatorSearchTerm || '').toLowerCase();
                         const kind = (hycreatorActiveCategory || 'Todos').toLowerCase();
@@ -8756,22 +8758,47 @@ document.addEventListener('DOMContentLoaded', () => {
                     if (!relPath || !Array.isArray(folderItemsList)) return null;
                     const norm = relPath.replace(/\\/g, '/');
                     const dir = norm.includes('/') ? norm.slice(0, norm.lastIndexOf('/')).toLowerCase() : '';
+                    const parentDir = dir.includes('/') ? dir.slice(0, dir.lastIndexOf('/')) : '';
                     const base = norm.split('/').pop().replace(/\.[^.]+$/, '').toLowerCase();
+                    const isBaseTexMatch = (itBase) => (
+                        itBase === base ||
+                        itBase === `${base}_texture` ||
+                        itBase === `${base}_greyscale` ||
+                        itBase === `${base}_diffuse` ||
+                        itBase === 'texture'
+                    );
                     // 1. Mismo directorio y mismo nombre base
                     let match = folderItemsList.find(it => {
                         if (!it.isGithub || (it.ext || '').toLowerCase() !== '.png') return false;
                         const itRel = (it.relativePath || '').replace(/\\/g, '/').toLowerCase();
                         const itDir = itRel.includes('/') ? itRel.slice(0, itRel.lastIndexOf('/')) : '';
                         const itBase = (it.name || '').toLowerCase().replace(/\.[^.]+$/, '');
-                        return itDir === dir && (itBase === base || itBase === `${base}_texture` || itBase === 'texture');
+                        return itDir === dir && isBaseTexMatch(itBase);
                     });
-                    // 2. Cualquier .png en el mismo directorio
+                    // 2. Carpeta padre o subcarpeta Textures cercana con mismo nombre base
+                    if (!match && parentDir) {
+                        match = folderItemsList.find(it => {
+                            if (!it.isGithub || (it.ext || '').toLowerCase() !== '.png') return false;
+                            const itRel = (it.relativePath || '').replace(/\\/g, '/').toLowerCase();
+                            const itBase = (it.name || '').toLowerCase().replace(/\.[^.]+$/, '');
+                            return itRel.startsWith(parentDir + '/') && isBaseTexMatch(itBase);
+                        });
+                    }
+                    // 3. Cualquier .png en el mismo directorio
                     if (!match && dir) {
                         match = folderItemsList.find(it => {
                             if (!it.isGithub || (it.ext || '').toLowerCase() !== '.png') return false;
                             const itRel = (it.relativePath || '').replace(/\\/g, '/').toLowerCase();
                             const itDir = itRel.includes('/') ? itRel.slice(0, itRel.lastIndexOf('/')) : '';
                             return itDir === dir;
+                        });
+                    }
+                    // 4. Búsqueda global por nombre exacto de textura
+                    if (!match) {
+                        match = folderItemsList.find(it => {
+                            if (!it.isGithub || (it.ext || '').toLowerCase() !== '.png') return false;
+                            const itBase = (it.name || '').toLowerCase().replace(/\.[^.]+$/, '');
+                            return itBase === base || itBase === `${base}_texture` || itBase === `${base}_greyscale`;
                         });
                     }
                     return match || null;
