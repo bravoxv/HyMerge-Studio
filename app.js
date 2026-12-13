@@ -4409,46 +4409,73 @@ document.addEventListener('DOMContentLoaded', () => {
                     const dir = norm.includes('/') ? norm.slice(0, norm.lastIndexOf('/')).toLowerCase() : '';
                     const parentDir = dir.includes('/') ? dir.slice(0, dir.lastIndexOf('/')) : '';
                     const base = norm.split('/').pop().replace(/\.[^.]+$/, '').toLowerCase();
-                    const isBaseTexMatch = (itBase) => (
-                        itBase === base ||
-                        itBase === `${base}_texture` ||
-                        itBase === `${base}_greyscale` ||
-                        itBase === `${base}_diffuse` ||
-                        itBase === 'texture'
-                    );
-                    // 1. Mismo directorio y mismo nombre base
-                    let match = folderItemsList.find(it => {
-                        if (!it.isGithub || (it.ext || '').toLowerCase() !== '.png') return false;
+                    const prefixes = [];
+                    const parts = base.split('_').filter(Boolean);
+                    for (let cut = 0; cut < parts.length; cut++) {
+                        prefixes.push(parts.slice(0, parts.length - cut).join('_'));
+                    }
+
+                    const pngs = folderItemsList.filter(it => it.isGithub && (it.ext || '').toLowerCase() === '.png');
+
+                    // Tier 1 (STRICT - textures.py): PNG en la misma carpeta que empieza por el nombre del modelo o "texture.png", o en "{modelo}_Textures/"
+                    let match = pngs.find(it => {
                         const itRel = (it.relativePath || '').replace(/\\/g, '/').toLowerCase();
                         const itDir = itRel.includes('/') ? itRel.slice(0, itRel.lastIndexOf('/')) : '';
                         const itBase = (it.name || '').toLowerCase().replace(/\.[^.]+$/, '');
-                        return itDir === dir && isBaseTexMatch(itBase);
+                        return itDir === dir && (itBase === base || itBase === `${base}_texture` || itBase === 'texture' || itBase.startsWith(base));
                     });
-                    // 2. Carpeta padre o subcarpeta Textures cercana con mismo nombre base
-                    if (!match && parentDir) {
-                        match = folderItemsList.find(it => {
-                            if (!it.isGithub || (it.ext || '').toLowerCase() !== '.png') return false;
-                            const itRel = (it.relativePath || '').replace(/\\/g, '/').toLowerCase();
-                            const itBase = (it.name || '').toLowerCase().replace(/\.[^.]+$/, '');
-                            return itRel.startsWith(parentDir + '/') && isBaseTexMatch(itBase);
-                        });
-                    }
-                    // 3. Cualquier .png en el mismo directorio
                     if (!match && dir) {
-                        match = folderItemsList.find(it => {
-                            if (!it.isGithub || (it.ext || '').toLowerCase() !== '.png') return false;
+                        const strictSub = `${dir}/${base}_textures/`;
+                        match = pngs.find(it => (it.relativePath || '').replace(/\\/g, '/').toLowerCase().startsWith(strictSub));
+                    }
+
+                    // Tier 2 (LOOSE - textures.py): única carpeta hermana "*_Textures/" en el mismo directorio
+                    if (!match && dir) {
+                        const looseFolders = new Set();
+                        for (const it of pngs) {
+                            const itRel = (it.relativePath || '').replace(/\\/g, '/').toLowerCase();
+                            if (!itRel.startsWith(dir + '/')) continue;
+                            const rest = itRel.slice(dir.length + 1);
+                            const sub = rest.split('/')[0];
+                            if (sub && sub.endsWith('_textures')) looseFolders.add(sub);
+                        }
+                        if (looseFolders.size === 1) {
+                            const onlySub = `${dir}/${Array.from(looseFolders)[0]}/`;
+                            match = pngs.find(it => (it.relativePath || '').replace(/\\/g, '/').toLowerCase().startsWith(onlySub));
+                        }
+                    }
+
+                    // Tier 3 (PARENT - textures.py): carpetas con "texture" en el nombre un nivel arriba, filtradas por prefijos del nombre
+                    if (!match && parentDir) {
+                        const parentPngs = pngs.filter(it => {
+                            const itRel = (it.relativePath || '').replace(/\\/g, '/').toLowerCase();
+                            if (!itRel.startsWith(parentDir + '/')) return false;
+                            const rest = itRel.slice(parentDir.length + 1);
+                            const firstSeg = rest.split('/')[0] || '';
+                            return firstSeg.includes('texture');
+                        });
+                        for (const pref of prefixes) {
+                            match = parentPngs.find(it => (it.name || '').toLowerCase().startsWith(pref));
+                            if (match) break;
+                        }
+                    }
+
+                    // Fallback: cualquier .png en la misma carpeta o búsqueda global por prefijo exacto
+                    if (!match && dir) {
+                        match = pngs.find(it => {
                             const itRel = (it.relativePath || '').replace(/\\/g, '/').toLowerCase();
                             const itDir = itRel.includes('/') ? itRel.slice(0, itRel.lastIndexOf('/')) : '';
                             return itDir === dir;
                         });
                     }
-                    // 4. Búsqueda global por nombre exacto de textura
                     if (!match) {
-                        match = folderItemsList.find(it => {
-                            if (!it.isGithub || (it.ext || '').toLowerCase() !== '.png') return false;
-                            const itBase = (it.name || '').toLowerCase().replace(/\.[^.]+$/, '');
-                            return itBase === base || itBase === `${base}_texture` || itBase === `${base}_greyscale`;
-                        });
+                        for (const pref of prefixes) {
+                            match = pngs.find(it => {
+                                const itBase = (it.name || '').toLowerCase().replace(/\.[^.]+$/, '');
+                                return itBase === pref || itBase === `${pref}_texture` || itBase === `${pref}_greyscale`;
+                            });
+                            if (match) break;
+                        }
                     }
                     return match || null;
                 };
@@ -4457,7 +4484,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 try { parsedJson = JSON.parse(rawContent); } catch (_) {}
 
                 if (parsedJson && Array.isArray(parsedJson.blocks)) {
-                    // Resolver texturas y CustomModels de los bloques del Prefab desde GitHub
+                    // Resolver texturas y CustomModels de los bloques del Prefab siguiendo hyblend_prefabs/builder/block_def.py
                     const blockTextures = {};
                     const isAirName = (n) => {
                         if (!n) return true;
@@ -4466,14 +4493,80 @@ document.addEventListener('DOMContentLoaded', () => {
                     };
                     const uniqueBlocks = Array.from(new Set(
                         parsedJson.blocks.map(b => b && b.name).filter(n => n && !isAirName(n))
-                    )).slice(0, 60);
+                    )).slice(0, 120);
 
-                    const findPngByCandidates = (candidates) => {
-                        for (const c of candidates) {
-                            const hit = findGithubAssetByRef(c, ['.png']);
-                            if (hit) return hit;
+                    const parseResolvedBlockName = (rawName) => {
+                        let name = String(rawName || '').split('|')[0].trim();
+                        if (name.startsWith('*')) name = name.slice(1);
+                        for (const marker of ['_State_Definitions_', '_State_']) {
+                            const idx = name.indexOf(marker);
+                            if (idx > 0) {
+                                return { itemId: name.slice(0, idx), stateName: name.slice(idx + marker.length) };
+                            }
                         }
-                        return null;
+                        return { itemId: name, stateName: null };
+                    };
+
+                    const deepMerge = (base, override) => {
+                        const result = { ...(base || {}) };
+                        for (const [k, v] of Object.entries(override || {})) {
+                            if (v && typeof v === 'object' && !Array.isArray(v) && result[k] && typeof result[k] === 'object' && !Array.isArray(result[k])) {
+                                result[k] = deepMerge(result[k], v);
+                            } else {
+                                result[k] = v;
+                            }
+                        }
+                        return result;
+                    };
+
+                    const itemJsonCache = new Map();
+                    const loadItemJsonById = async (itemId) => {
+                        const key = itemId.toLowerCase();
+                        if (itemJsonCache.has(key)) return itemJsonCache.get(key);
+                        const defItem = folderItemsList.find(it => {
+                            if (!it.isGithub || (it.ext || '').toLowerCase() !== '.json') return false;
+                            const rel = (it.relativePath || '').toLowerCase();
+                            const itBase = (it.name || '').replace(/\.json$/i, '').toLowerCase();
+                            return itBase === key && (rel.includes('item/') || rel.includes('blocks/'));
+                        });
+                        if (!defItem) {
+                            itemJsonCache.set(key, null);
+                            return null;
+                        }
+                        const dMeta = defItem.rightGithub || defItem.leftGithub;
+                        if (!dMeta) {
+                            itemJsonCache.set(key, null);
+                            return null;
+                        }
+                        const dRes = await readGithubBlobUnified({ ...dMeta, name: defItem.name, token: ghToken });
+                        let parsed = null;
+                        try { parsed = JSON.parse(dRes?.content || ''); } catch (_) {}
+                        itemJsonCache.set(key, parsed);
+                        return parsed;
+                    };
+
+                    const getEffectiveBlockType = async (itemId, depth = 0, seen = new Set()) => {
+                        const key = itemId.toLowerCase();
+                        if (seen.has(key) || depth > 8) return {};
+                        seen.add(key);
+                        const data = await loadItemJsonById(itemId);
+                        if (!data) return {};
+                        const ownBt = data.BlockType || {};
+                        if (!data.Parent) return ownBt;
+                        const parentBt = await getEffectiveBlockType(data.Parent, depth + 1, seen);
+                        return deepMerge(parentBt, ownBt);
+                    };
+
+                    const findBlockTexturePng = (refOrName) => {
+                        if (!refOrName) return null;
+                        const direct = findGithubAssetByRef(refOrName, ['.png']);
+                        if (direct) return direct;
+                        const norm = String(refOrName).replace(/\\/g, '/').replace(/^\/+/, '').toLowerCase();
+                        return folderItemsList.find(it => {
+                            if (!it.isGithub || (it.ext || '').toLowerCase() !== '.png') return false;
+                            const rel = (it.relativePath || '').replace(/\\/g, '/').toLowerCase();
+                            return rel.endsWith('/' + norm) || rel === norm || rel.endsWith('blocktextures/' + norm);
+                        }) || null;
                     };
 
                     const readPngDataUrl = async (pngItem) => {
@@ -4486,32 +4579,19 @@ document.addEventListener('DOMContentLoaded', () => {
 
                     await Promise.all(uniqueBlocks.map(async (blockName) => {
                         try {
-                            const baseClean = blockName.split('|')[0].replace(/[*#].*$/, '').trim();
-                            // 1. Buscar definición JSON del bloque en Server/Item/Items o Server/Blocks
-                            const defItem = folderItemsList.find(it => {
-                                if (!it.isGithub || (it.ext || '').toLowerCase() !== '.json') return false;
-                                const rel = (it.relativePath || '').toLowerCase();
-                                const itBase = (it.name || '').replace(/\.json$/i, '').toLowerCase();
-                                return itBase === baseClean.toLowerCase() && (rel.includes('/item/') || rel.includes('/blocks/'));
-                            });
-
-                            let defJson = null;
-                            if (defItem) {
-                                const dMeta = defItem.rightGithub || defItem.leftGithub;
-                                if (dMeta) {
-                                    const dRes = await readGithubBlobUnified({ ...dMeta, name: defItem.name, token: ghToken });
-                                    try { defJson = JSON.parse(dRes?.content || ''); } catch (_) {}
-                                }
+                            const { itemId, stateName } = parseResolvedBlockName(blockName);
+                            let bt = await getEffectiveBlockType(itemId);
+                            if (stateName && bt.State && bt.State.Definitions && bt.State.Definitions[stateName]) {
+                                bt = deepMerge(bt, bt.State.Definitions[stateName]);
                             }
 
-                            const bt = defJson?.BlockType || defJson || {};
                             if (bt.CustomModel) {
                                 const cmItem = findGithubAssetByRef(bt.CustomModel, ['.blockymodel', '.json']);
                                 const cmMeta = cmItem ? (cmItem.rightGithub || cmItem.leftGithub) : null;
                                 if (cmMeta) {
                                     const cmRes = await readGithubBlobUnified({ ...cmMeta, name: cmItem.name, token: ghToken });
                                     const texRef = bt.CustomModelTexture?.[0]?.Texture || bt.Texture || '';
-                                    const texItem = (texRef ? findGithubAssetByRef(texRef, ['.png']) : null) || findMatchingPngForPath(cmItem.relativePath);
+                                    const texItem = (texRef ? findBlockTexturePng(texRef) : null) || findMatchingPngForPath(cmItem.relativePath);
                                     const dataUrl = await readPngDataUrl(texItem);
                                     if (cmRes?.content) {
                                         blockTextures[blockName] = {
@@ -4530,28 +4610,37 @@ document.addEventListener('DOMContentLoaded', () => {
                             const sideRef = texDef?.North || texDef?.Sides || texDef?.Side || allRef;
                             const botRef = texDef?.Down || texDef?.Bottom || sideRef;
 
-                            const parts = baseClean.split('_');
-                            const shortened = parts.length > 2 ? parts.slice(0, -1).join('_') : baseClean;
+                            const idParts = itemId.split('_');
+                            const shortened = idParts.length > 2 ? idParts.slice(0, -1).join('_') : itemId;
+
+                            const pickFallbackPng = (suffixes) => {
+                                for (const s of suffixes) {
+                                    const hit = findBlockTexturePng(`BlockTextures/${s}.png`) || findBlockTexturePng(`${s}.png`);
+                                    if (hit) return hit;
+                                }
+                                return null;
+                            };
 
                             const [allUrl, topUrl, sideUrl, botUrl] = await Promise.all([
-                                readPngDataUrl(allRef ? findGithubAssetByRef(allRef, ['.png']) : findPngByCandidates([
-                                    `Common/BlockTextures/${baseClean}.png`,
-                                    `Common/BlockTextures/${baseClean}_All.png`,
-                                    `Common/BlockTextures/${baseClean}_Side.png`,
-                                    `Common/BlockTextures/${shortened}.png`,
-                                    `Common/BlockTextures/${shortened}_Side.png`,
-                                    `${baseClean}.png`
+                                readPngDataUrl(allRef ? findBlockTexturePng(allRef) : pickFallbackPng([
+                                    itemId, `${itemId}_All`, `${itemId}_Side`, shortened, `${shortened}_Side`
                                 ])),
-                                topRef ? readPngDataUrl(findGithubAssetByRef(topRef, ['.png'])) : Promise.resolve(null),
-                                sideRef ? readPngDataUrl(findGithubAssetByRef(sideRef, ['.png'])) : Promise.resolve(null),
-                                botRef ? readPngDataUrl(findGithubAssetByRef(botRef, ['.png'])) : Promise.resolve(null)
+                                readPngDataUrl(topRef ? findBlockTexturePng(topRef) : (!allRef ? pickFallbackPng([`${itemId}_Top`, `${shortened}_Top`]) : null)),
+                                readPngDataUrl(sideRef ? findBlockTexturePng(sideRef) : (!allRef ? pickFallbackPng([`${itemId}_Side`, `${shortened}_Side`]) : null)),
+                                readPngDataUrl(botRef ? findBlockTexturePng(botRef) : (!allRef ? pickFallbackPng([`${itemId}_Bottom`, `${shortened}_Bottom`]) : null))
                             ]);
 
-                            const tint = bt.TintUp?.[0] || bt.Tint?.[0] || null;
-                            if (topUrl && (sideUrl || allUrl)) {
+                            // Tint según block_def.py (TintUp/Tint/BiomeTintUp/BiomeTint -> #79C05A por defecto)
+                            let tint = bt.TintUp?.[0] || bt.Tint?.[0] || null;
+                            if (!tint && ((bt.BiomeTintUp !== undefined && bt.BiomeTintUp !== 0) || (bt.BiomeTint !== undefined && bt.BiomeTint !== 0))) {
+                                tint = '#79C05A';
+                            }
+
+                            const effSide = sideUrl || allUrl;
+                            if (topUrl && effSide) {
                                 blockTextures[blockName] = {
-                                    dataUrl: sideUrl || allUrl || topUrl,
-                                    faces: { top: topUrl, sides: sideUrl || allUrl, bottom: botUrl || sideUrl || allUrl },
+                                    dataUrl: effSide,
+                                    faces: { top: topUrl, sides: effSide, bottom: botUrl || effSide },
                                     tint
                                 };
                             } else if (allUrl || sideUrl || topUrl) {
