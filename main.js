@@ -2,6 +2,7 @@ const { app, BrowserWindow, ipcMain, dialog, shell, clipboard, nativeImage } = r
 const path = require('path');
 const fs = require('fs');
 const https = require('https');
+const { execFile, spawn } = require('child_process');
 
 let mainWindow;
 
@@ -813,8 +814,30 @@ function parseGithubAccount(rawAccount) {
 
 ipcMain.handle('github:listRepos', async (event, { account, token }) => {
     try {
-        const username = parseGithubAccount(account);
         const cleanToken = (token || '').trim();
+        const rawAccount = (account || '').trim();
+
+        // Si no se especificó cuenta pero sí hay sesión iniciada, listar todos los repos accesibles (propios + compartidos por otros usuarios)
+        if (!rawAccount && cleanToken) {
+            const [userInfo, authRepos] = await Promise.all([
+                githubApiGet('/user', cleanToken).catch(() => ({ login: 'cuenta' })),
+                githubApiGet('/user/repos?per_page=100&sort=updated&affiliation=owner,collaborator,organization_member', cleanToken)
+            ]);
+            const list = (Array.isArray(authRepos) ? authRepos : [])
+                .sort((a, b) => new Date(b.updated_at || 0) - new Date(a.updated_at || 0))
+                .map(r => ({
+                    name: r.name,
+                    full_name: r.full_name,
+                    owner: r.owner?.login || userInfo?.login || '',
+                    private: Boolean(r.private),
+                    default_branch: r.default_branch || 'main',
+                    html_url: r.html_url,
+                    updated_at: r.updated_at
+                }));
+            return { account: userInfo?.login || 'Mi cuenta', repos: list };
+        }
+
+        const username = parseGithubAccount(rawAccount);
         let repos = [];
         try {
             repos = await githubApiGet(`/users/${encodeURIComponent(username)}/repos?per_page=100&sort=updated&type=all`, cleanToken);
@@ -832,7 +855,7 @@ ipcMain.handle('github:listRepos', async (event, { account, token }) => {
             repoMap.set(r.full_name.toLowerCase(), r);
         }
 
-        // Si hay token opcional, también incluir repos privados accesibles de esa cuenta
+        // Si hay sesión iniciada, también incluir repos privados compartidos por esa cuenta/usuario
         if (cleanToken) {
             try {
                 const authRepos = await githubApiGet('/user/repos?per_page=100&sort=updated&affiliation=owner,collaborator,organization_member', cleanToken);
@@ -842,7 +865,7 @@ ipcMain.handle('github:listRepos', async (event, { account, token }) => {
                     }
                 }
             } catch (_) {
-                // Ignorar si el token no tiene scope repo o falla /user/repos
+                // Ignorar si /user/repos falla
             }
         }
 
@@ -862,6 +885,71 @@ ipcMain.handle('github:listRepos', async (event, { account, token }) => {
     } catch (err) {
         return { error: err.message };
     }
+});
+
+ipcMain.handle('github:getUser', async (event, { token }) => {
+    try {
+        const cleanToken = (token || '').trim();
+        if (!cleanToken) return { error: 'Sin sesión iniciada.' };
+        const user = await githubApiGet('/user', cleanToken);
+        return { login: user.login, name: user.name || user.login, avatar_url: user.avatar_url || '' };
+    } catch (err) {
+        return { error: err.message };
+    }
+});
+
+function detectGhCliToken() {
+    return new Promise((resolve) => {
+        execFile('gh', ['auth', 'token'], { timeout: 3000 }, (err, stdout) => {
+            if (!err && stdout && stdout.trim()) return resolve(stdout.trim());
+            resolve('');
+        });
+    });
+}
+
+function detectGitCredentialToken() {
+    return new Promise((resolve) => {
+        try {
+            const proc = spawn('git', ['credential', 'fill'], { stdio: ['pipe', 'pipe', 'ignore'], windowsHide: true });
+            let out = '';
+            const timer = setTimeout(() => { try { proc.kill(); } catch (_) {} resolve(''); }, 3000);
+            proc.stdout.on('data', (d) => { out += d.toString('utf8'); });
+            proc.on('error', () => { clearTimeout(timer); resolve(''); });
+            proc.on('close', () => {
+                clearTimeout(timer);
+                const match = out.match(/^password=(.+)$/m);
+                resolve(match ? match[1].trim() : '');
+            });
+            proc.stdin.write('protocol=https\nhost=github.com\n\n');
+            proc.stdin.end();
+        } catch (_) {
+            resolve('');
+        }
+    });
+}
+
+ipcMain.handle('github:detectLocalSession', async () => {
+    try {
+        let token = await detectGhCliToken();
+        if (!token) token = await detectGitCredentialToken();
+        if (!token) return { found: false };
+        const user = await githubApiGet('/user', token);
+        return {
+            found: true,
+            token,
+            user: { login: user.login, name: user.name || user.login, avatar_url: user.avatar_url || '' }
+        };
+    } catch (err) {
+        return { found: false, error: err.message };
+    }
+});
+
+ipcMain.handle('shell:openExternal', async (event, url) => {
+    if (url && /^https?:\/\//i.test(url)) {
+        await shell.openExternal(url);
+        return true;
+    }
+    return false;
 });
 
 ipcMain.handle('github:listRefs', async (event, { owner, repo, token }) => {

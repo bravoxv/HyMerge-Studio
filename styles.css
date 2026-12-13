@@ -3206,6 +3206,134 @@ body {
     }
 }
 
+.compare-sources-split.compare-sources-single {
+    grid-template-columns: 1fr;
+}
+
+.github-auth-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.github-login-btn {
+    height: 28px;
+    padding: 0 10px;
+    font-size: 0.72rem;
+}
+
+.github-auth-user {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 8px 2px 4px;
+    border-radius: 999px;
+    background: rgba(16, 185, 129, 0.14);
+    border: 1px solid rgba(16, 185, 129, 0.35);
+    font-size: 0.72rem;
+    color: #6ee7b7;
+}
+
+.github-auth-user.hidden {
+    display: none;
+}
+
+.github-auth-avatar {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+.btn-gh-mini {
+    background: transparent;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    color: #cbd5e1;
+    border-radius: 6px;
+    padding: 1px 6px;
+    font-size: 0.68rem;
+    cursor: pointer;
+}
+
+.btn-gh-mini:hover {
+    background: rgba(255, 255, 255, 0.1);
+    color: #ffffff;
+}
+
+.github-helper-note {
+    font-size: 0.72rem;
+    color: #94a3b8;
+    flex: 1;
+}
+
+.gh-auth-modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(2, 6, 23, 0.75);
+    backdrop-filter: blur(6px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+    padding: 16px;
+}
+
+.gh-auth-modal.hidden {
+    display: none;
+}
+
+.gh-auth-modal-card {
+    width: 100%;
+    max-width: 460px;
+    background: #0f172a;
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    border-radius: 14px;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+}
+
+.gh-auth-modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.gh-auth-modal-header h3 {
+    margin: 0;
+    font-size: 0.96rem;
+    color: #e2e8f0;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.gh-auth-modal-desc {
+    margin: 0;
+    font-size: 0.78rem;
+    line-height: 1.45;
+    color: #94a3b8;
+}
+
+.gh-auth-action-btn {
+    justify-content: center;
+    width: 100%;
+}
+
+.gh-auth-action-btn.hidden {
+    display: none;
+}
+
+.gh-auth-modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 4px;
+}
+
 /* Badge de bloque seleccionado en Visor 3D */
 .selected-block-badge {
     display: inline-flex;

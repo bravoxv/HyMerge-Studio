@@ -130,86 +130,33 @@
 
         <!-- VISTA 1: COMPARACIÓN DE CARPETAS (VISTA PRINCIPAL Y PREDETERMINADA) -->
         <main id="folders-viewport" class="folder-viewport">
-            <div class="compare-sources-split">
-                <!-- Izquierda: Comparar Carpetas Locales -->
-                <div class="folder-selection-card">
-                    <div class="local-panel-header">
-                        <span class="local-panel-badge">
-                            <i data-lucide="folder" style="width:13px;height:13px;"></i>
-                            CARPETAS LOCALES
-                        </span>
-                        <button class="folder-swap-connector" id="btn-swap-folders-mini" title="Intercambiar Carpeta Original y Modificada">
-                            <i data-lucide="arrow-up-down"></i>
-                            <span>Intercambiar</span>
-                        </button>
-                    </div>
-
-                    <!-- Original -->
-                    <div class="folder-box folder-box-orig" id="box-folder-left">
-                        <div class="folder-box-badge badge-orig">
-                            <span class="badge-dot dot-cyan"></span>
-                            ORIGINAL (BASE)
-                        </div>
-                        <div class="folder-box-body">
-                            <div class="folder-avatar avatar-cyan">
-                                <i data-lucide="folder" class="icon-cyan"></i>
-                            </div>
-                            <div class="folder-box-info">
-                                <div id="folder-left-name" class="folder-title" title="Haz clic en Examinar para seleccionar">(Sin carpeta seleccionada)</div>
-                                <div id="folder-left-path" class="folder-subtitle" title="Ruta completa">Haz clic en Examinar para seleccionar ruta...</div>
-                            </div>
-                            <button id="btn-select-left-folder" class="btn btn-browse" title="Seleccionar carpeta original">
-                                <i data-lucide="folder-open"></i>
-                                <span>Examinar...</span>
-                            </button>
-                        </div>
-                    </div>
-
-                    <!-- Modificado -->
-                    <div class="folder-box folder-box-mod" id="box-folder-right">
-                        <div class="folder-box-badge badge-mod">
-                            <span class="badge-dot dot-violet"></span>
-                            MODIFICADO (NUEVO)
-                        </div>
-                        <div class="folder-box-body">
-                            <div class="folder-avatar avatar-violet">
-                                <i data-lucide="folder-git-2" class="icon-violet"></i>
-                            </div>
-                            <div class="folder-box-info">
-                                <div id="folder-right-name" class="folder-title" title="Haz clic en Examinar para seleccionar">(Sin carpeta seleccionada)</div>
-                                <div id="folder-right-path" class="folder-subtitle" title="Ruta completa">Haz clic en Examinar para seleccionar ruta...</div>
-                            </div>
-                            <button id="btn-select-right-folder" class="btn btn-browse" title="Seleccionar carpeta modificada">
-                                <i data-lucide="folder-open"></i>
-                                <span>Examinar...</span>
-                            </button>
-                        </div>
-                    </div>
-
-                    <!-- Botón Principal de Comparación Local -->
-                    <div class="folder-action-wrapper">
-                        <button id="btn-analyze-folders" class="btn btn-compare-main" title="Iniciar análisis de comparación entre las dos carpetas">
-                            <i data-lucide="git-compare"></i>
-                            <span id="label-analyze-btn">Comparar Carpetas</span>
-                        </button>
-                    </div>
-                </div>
-
-                <!-- Derecha: Comparar desde GitHub (por Cuenta o Links) -->
+            <!-- Panel Principal de Comparación GitHub -->
+            <div class="compare-sources-split compare-sources-single">
                 <div id="github-compare-panel" class="github-compare-panel">
                     <div class="github-panel-header">
                         <span class="github-panel-badge">
                             <i data-lucide="github" style="width:13px;height:13px;"></i>
-                            GITHUB (CUENTA SIN TOKEN O LINKS)
+                            GITHUB — REPOSITORIOS Y LINKS
                         </span>
-                        <span id="gh-account-status" class="github-account-status">Público sin token</span>
+                        <div class="github-auth-bar">
+                            <span id="gh-account-status" class="github-account-status">Público (sin sesión)</span>
+                            <div id="gh-auth-user" class="github-auth-user hidden">
+                                <img id="gh-auth-avatar" class="github-auth-avatar" src="" alt="Avatar">
+                                <span id="gh-auth-username">@usuario</span>
+                                <button id="btn-gh-logout" class="btn-gh-mini" title="Cerrar sesión de GitHub">Salir</button>
+                            </div>
+                            <button id="btn-gh-login" class="btn btn-browse github-login-btn" title="Iniciar sesión con tu cuenta de GitHub para ver repositorios privados propios o compartidos">
+                                <i data-lucide="log-in"></i>
+                                <span>Iniciar sesión</span>
+                            </button>
+                        </div>
                     </div>
                     <div class="github-compare-row github-account-row">
                         <div class="github-input-group">
-                            <label for="gh-account-input">Cuenta GitHub (usuario / org):</label>
-                            <input id="gh-account-input" type="text" class="github-url-input" placeholder="Ej: bravoxv">
+                            <label for="gh-account-input">Cuenta GitHub (usuario / org — opcional si iniciaste sesión):</label>
+                            <input id="gh-account-input" type="text" class="github-url-input" placeholder="Ej: bravoxv (deja vacío para ver todos tus repos al iniciar sesión)">
                         </div>
-                        <button id="btn-load-gh-repos" class="btn btn-browse github-load-btn" title="Cargar repositorios públicos de la cuenta (sin token necesario)">
+                        <button id="btn-load-gh-repos" class="btn btn-browse github-load-btn" title="Cargar repositorios de la cuenta">
                             <i data-lucide="folder-git-2"></i>
                             <span>Cargar Repos</span>
                         </button>
@@ -249,14 +196,40 @@
                         </div>
                     </div>
                     <div class="github-compare-row github-bottom-row">
-                        <div class="github-input-group github-token-group">
-                            <label for="gh-token-input">Token GitHub (opcional, solo repos privados):</label>
-                            <input id="gh-token-input" type="password" class="github-url-input" placeholder="Opcional (ghp_... / github_pat_...)">
-                        </div>
+                        <span class="github-helper-note">Pega cualquier URL de GitHub o elige una cuenta/repo arriba y pulsa Comparar.</span>
                         <button id="btn-compare-github" class="btn btn-compare-main github-compare-btn" title="Comparar los dos links directamente desde GitHub">
                             <i data-lucide="git-compare"></i>
                             <span>Comparar GitHub</span>
                         </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Modal oculto para iniciar sesión con GitHub (acceso a repos privados propios o compartidos) -->
+            <div id="gh-auth-modal" class="gh-auth-modal hidden" role="dialog" aria-modal="true" aria-labelledby="gh-auth-modal-title">
+                <div class="gh-auth-modal-card">
+                    <div class="gh-auth-modal-header">
+                        <h3 id="gh-auth-modal-title"><i data-lucide="github"></i> Iniciar sesión con GitHub</h3>
+                        <button id="btn-gh-close-modal" class="btn-gh-mini" title="Cerrar">✕</button>
+                    </div>
+                    <p class="gh-auth-modal-desc">
+                        No necesitas iniciar sesión para explorar repositorios públicos. Inicia sesión solo para acceder a tus repositorios privados o a repositorios privados de otros usuarios que te hayan dado acceso.
+                    </p>
+                    <button id="btn-gh-detect-local" class="btn btn-browse gh-auth-action-btn hidden">
+                        <i data-lucide="key-round"></i>
+                        <span>Detectar sesión local automáticamente (Git / GitHub CLI)</span>
+                    </button>
+                    <button id="btn-gh-authorize-web" class="btn btn-browse gh-auth-action-btn">
+                        <i data-lucide="external-link"></i>
+                        <span>1. Autorizar cuenta en GitHub (abre GitHub)</span>
+                    </button>
+                    <div class="github-input-group">
+                        <label for="gh-token-input">2. Pega la clave de autorización de tu cuenta:</label>
+                        <input id="gh-token-input" type="password" class="github-url-input" placeholder="ghp_... / github_pat_...">
+                    </div>
+                    <div class="gh-auth-modal-actions">
+                        <button id="btn-gh-cancel-login" class="btn btn-browse">Cancelar</button>
+                        <button id="btn-gh-confirm-login" class="btn btn-compare-main">Conectar cuenta</button>
                     </div>
                 </div>
             </div>

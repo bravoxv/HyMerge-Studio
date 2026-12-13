@@ -298,6 +298,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function checkAnalyzeButtonState() {
+        if (!btnAnalyzeFolders) return;
         if (leftFolderPath && rightFolderPath) {
             btnAnalyzeFolders.classList.add('btn-analyze-ready');
             btnAnalyzeFolders.title = '¡2 Carpetas listas! Haz clic para iniciar la comparación.';
@@ -317,9 +318,11 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!rightFolderPath) return;
         }
 
-        btnAnalyzeFolders.disabled = true;
-        btnAnalyzeFolders.innerHTML = `<i data-lucide="loader" class="spin"></i> <span>Comparando...</span>`;
-        if (window.lucide) lucide.createIcons();
+        if (btnAnalyzeFolders) {
+            btnAnalyzeFolders.disabled = true;
+            btnAnalyzeFolders.innerHTML = `<i data-lucide="loader" class="spin"></i> <span>Comparando...</span>`;
+            if (window.lucide) lucide.createIcons();
+        }
 
         if (statusDot) statusDot.className = 'status-indicator busy';
         footerMessage.textContent = 'Analizando estructura de carpetas en segundo plano...';
@@ -353,9 +356,11 @@ document.addEventListener('DOMContentLoaded', () => {
             footerMessage.textContent = 'Error al comparar carpetas.';
         } finally {
             if (unlisten) unlisten();
-            btnAnalyzeFolders.disabled = false;
-            btnAnalyzeFolders.innerHTML = `<i data-lucide="git-compare"></i> <span>Comparar Carpetas</span>`;
-            if (window.lucide) lucide.createIcons();
+            if (btnAnalyzeFolders) {
+                btnAnalyzeFolders.disabled = false;
+                btnAnalyzeFolders.innerHTML = `<i data-lucide="git-compare"></i> <span>Comparar Carpetas</span>`;
+                if (window.lucide) lucide.createIcons();
+            }
             if (statusDot) statusDot.className = 'status-indicator ready';
         }
     }
@@ -1917,7 +1922,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // --- ACCIONES DE COMPARACION UNIFICADA ---
-    btnAnalyzeFolders.addEventListener('click', triggerFoldersComparison);
+    if (btnAnalyzeFolders) btnAnalyzeFolders.addEventListener('click', triggerFoldersComparison);
 
     const btnToggleGithub = document.getElementById('btn-toggle-github-compare');
     const githubComparePanel = document.getElementById('github-compare-panel');
@@ -2062,8 +2067,28 @@ document.addEventListener('DOMContentLoaded', () => {
             return window.electronAPI.listGithubRepos({ account, token });
         }
         try {
-            const username = parseGithubAccountWeb(account);
             const cleanToken = (token || '').trim();
+            const rawAccount = (account || '').trim();
+            if (!rawAccount && cleanToken) {
+                const [userInfo, authRepos] = await Promise.all([
+                    githubApiGetWeb('/user', cleanToken).catch(() => ({ login: 'cuenta' })),
+                    githubApiGetWeb('/user/repos?per_page=100&sort=updated&affiliation=owner,collaborator,organization_member', cleanToken)
+                ]);
+                const list = (Array.isArray(authRepos) ? authRepos : [])
+                    .sort((a, b) => new Date(b.updated_at || 0) - new Date(a.updated_at || 0))
+                    .map(r => ({
+                        name: r.name,
+                        full_name: r.full_name,
+                        owner: r.owner?.login || userInfo?.login || '',
+                        private: Boolean(r.private),
+                        default_branch: r.default_branch || 'main',
+                        html_url: r.html_url,
+                        updated_at: r.updated_at
+                    }));
+                return { account: userInfo?.login || 'Mi cuenta', repos: list };
+            }
+
+            const username = parseGithubAccountWeb(rawAccount);
             let repos = [];
             try {
                 repos = await githubApiGetWeb(`/users/${encodeURIComponent(username)}/repos?per_page=100&sort=updated&type=all`, cleanToken);
@@ -2236,19 +2261,140 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
+    const ghAuthUser = document.getElementById('gh-auth-user');
+    const ghAuthAvatar = document.getElementById('gh-auth-avatar');
+    const ghAuthUsername = document.getElementById('gh-auth-username');
+    const btnGhLogin = document.getElementById('btn-gh-login');
+    const btnGhLogout = document.getElementById('btn-gh-logout');
+    const ghAuthModal = document.getElementById('gh-auth-modal');
+    const btnGhCloseModal = document.getElementById('btn-gh-close-modal');
+    const btnGhCancelLogin = document.getElementById('btn-gh-cancel-login');
+    const btnGhConfirmLogin = document.getElementById('btn-gh-confirm-login');
+    const btnGhDetectLocal = document.getElementById('btn-gh-detect-local');
+    const btnGhAuthorizeWeb = document.getElementById('btn-gh-authorize-web');
+
+    async function fetchGithubUserUnified(token) {
+        if (isElectron && window.electronAPI?.getGithubUser) {
+            return window.electronAPI.getGithubUser({ token });
+        }
+        try {
+            const u = await githubApiGetWeb('/user', token);
+            return { login: u.login, name: u.name || u.login, avatar_url: u.avatar_url || '' };
+        } catch (err) {
+            return { error: err.message };
+        }
+    }
+
+    function applyGithubSessionUI(user) {
+        if (user && user.login) {
+            if (ghAuthUser) ghAuthUser.classList.remove('hidden');
+            if (ghAuthUsername) ghAuthUsername.textContent = `@${user.login}`;
+            if (ghAuthAvatar && user.avatar_url) ghAuthAvatar.src = user.avatar_url;
+            if (btnGhLogin) btnGhLogin.classList.add('hidden');
+            if (ghAccountStatus) ghAccountStatus.textContent = 'Sesión iniciada (incluye privados compartidos)';
+        } else {
+            if (ghAuthUser) ghAuthUser.classList.add('hidden');
+            if (btnGhLogin) btnGhLogin.classList.remove('hidden');
+            if (ghAccountStatus) ghAccountStatus.textContent = 'Público (sin sesión)';
+        }
+    }
+
+    function closeGhAuthModal() {
+        if (ghAuthModal) ghAuthModal.classList.add('hidden');
+    }
+
     if (ghTokenInput) {
         const savedToken = localStorage.getItem('hycreator_gh_token');
-        if (savedToken) ghTokenInput.value = savedToken;
-        const syncTokenStatus = () => {
-            const hasToken = Boolean(ghTokenInput.value.trim());
-            localStorage.setItem('hycreator_gh_token', ghTokenInput.value.trim());
-            if (ghAccountStatus) {
-                ghAccountStatus.textContent = hasToken ? 'Con token (incluye privados)' : 'Público sin token';
+        if (savedToken) {
+            ghTokenInput.value = savedToken;
+            fetchGithubUserUnified(savedToken).then((u) => {
+                if (u && !u.error) applyGithubSessionUI(u);
+                else applyGithubSessionUI(null);
+            });
+        } else {
+            applyGithubSessionUI(null);
+        }
+    }
+
+    if (btnGhLogin && ghAuthModal) {
+        btnGhLogin.addEventListener('click', () => {
+            if (btnGhDetectLocal) {
+                btnGhDetectLocal.classList.toggle('hidden', !(isElectron && window.electronAPI?.detectGithubSession));
             }
-        };
-        syncTokenStatus();
-        ghTokenInput.addEventListener('change', syncTokenStatus);
-        ghTokenInput.addEventListener('input', syncTokenStatus);
+            ghAuthModal.classList.remove('hidden');
+        });
+    }
+    if (btnGhCloseModal) btnGhCloseModal.addEventListener('click', closeGhAuthModal);
+    if (btnGhCancelLogin) btnGhCancelLogin.addEventListener('click', closeGhAuthModal);
+    if (ghAuthModal) {
+        ghAuthModal.addEventListener('click', (e) => {
+            if (e.target === ghAuthModal) closeGhAuthModal();
+        });
+    }
+
+    if (btnGhAuthorizeWeb) {
+        btnGhAuthorizeWeb.addEventListener('click', () => {
+            const authUrl = 'https://github.com/settings/tokens/new?scopes=repo,read:org&description=HyMerge-Studio';
+            if (isElectron && window.electronAPI?.openExternalUrl) {
+                window.electronAPI.openExternalUrl(authUrl);
+            } else {
+                window.open(authUrl, '_blank', 'noopener,noreferrer');
+            }
+        });
+    }
+
+    if (btnGhDetectLocal) {
+        btnGhDetectLocal.addEventListener('click', async () => {
+            if (!isElectron || !window.electronAPI?.detectGithubSession) return;
+            btnGhDetectLocal.disabled = true;
+            try {
+                const res = await window.electronAPI.detectGithubSession();
+                if (res && res.found && res.token && res.user) {
+                    if (ghTokenInput) ghTokenInput.value = res.token;
+                    localStorage.setItem('hycreator_gh_token', res.token);
+                    applyGithubSessionUI(res.user);
+                    closeGhAuthModal();
+                    loadGithubAccountRepos();
+                } else {
+                    alert('No se detectó una sesión activa de GitHub en Git o GitHub CLI. Usa el botón de autorizar cuenta en GitHub.');
+                }
+            } finally {
+                btnGhDetectLocal.disabled = false;
+            }
+        });
+    }
+
+    if (btnGhConfirmLogin) {
+        btnGhConfirmLogin.addEventListener('click', async () => {
+            const token = (ghTokenInput?.value || '').trim();
+            if (!token) {
+                alert('Ingresa la clave de autorización de tu cuenta de GitHub.');
+                return;
+            }
+            btnGhConfirmLogin.disabled = true;
+            try {
+                const user = await fetchGithubUserUnified(token);
+                if (user && !user.error) {
+                    localStorage.setItem('hycreator_gh_token', token);
+                    applyGithubSessionUI(user);
+                    closeGhAuthModal();
+                    loadGithubAccountRepos();
+                } else {
+                    alert(`No se pudo iniciar sesión: ${user?.error || 'Clave inválida'}`);
+                }
+            } finally {
+                btnGhConfirmLogin.disabled = false;
+            }
+        });
+    }
+
+    if (btnGhLogout) {
+        btnGhLogout.addEventListener('click', () => {
+            localStorage.removeItem('hycreator_gh_token');
+            if (ghTokenInput) ghTokenInput.value = '';
+            applyGithubSessionUI(null);
+            footerMessage.textContent = 'Sesión de GitHub cerrada (modo público sin token).';
+        });
     }
 
     if (ghAccountInput) {
@@ -2352,11 +2498,11 @@ document.addEventListener('DOMContentLoaded', () => {
     async function loadGithubAccountRepos() {
         const account = (ghAccountInput?.value || '').trim();
         const token = (ghTokenInput?.value || '').trim();
-        if (!account) {
-            alert('Ingresa una cuenta o usuario de GitHub (por ejemplo: bravoxv).');
+        if (!account && !token) {
+            alert('Ingresa una cuenta o usuario de GitHub (por ejemplo: bravoxv), o inicia sesión para ver tus repositorios privados.');
             return;
         }
-        localStorage.setItem('hycreator_gh_account', account);
+        if (account) localStorage.setItem('hycreator_gh_account', account);
         if (token) localStorage.setItem('hycreator_gh_token', token);
 
         if (btnLoadGhRepos) {
@@ -2381,7 +2527,11 @@ document.addEventListener('DOMContentLoaded', () => {
             }
 
             const optionsHtml = ['<option value="">-- Selecciona repositorio --</option>']
-                .concat(loadedGhRepos.map(r => `<option value="${r.full_name}">${r.private ? '🔒 ' : ''}${r.name}</option>`))
+                .concat(loadedGhRepos.map(r => {
+                    const showFull = !account || r.owner.toLowerCase() !== (res.account || '').toLowerCase();
+                    const label = showFull ? r.full_name : r.name;
+                    return `<option value="${r.full_name}">${r.private ? '🔒 ' : ''}${label}</option>`;
+                }))
                 .join('');
 
             if (ghLeftRepoSelect) ghLeftRepoSelect.innerHTML = optionsHtml;
@@ -2482,8 +2632,8 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
     }
-    btnSelectLeftFolder.addEventListener('click', () => selectFolder('left'));
-    btnSelectRightFolder.addEventListener('click', () => selectFolder('right'));
+    if (btnSelectLeftFolder) btnSelectLeftFolder.addEventListener('click', () => selectFolder('left'));
+    if (btnSelectRightFolder) btnSelectRightFolder.addEventListener('click', () => selectFolder('right'));
 
     if (boxFolderLeft) {
         boxFolderLeft.addEventListener('click', (e) => {
