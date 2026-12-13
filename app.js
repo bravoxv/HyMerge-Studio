@@ -4127,12 +4127,12 @@ document.addEventListener('DOMContentLoaded', () => {
                             const relLower = (it.relativePath || '').toLowerCase();
                             const ext = (it.ext || '').toLowerCase();
                             if (['.blockymodel', '.prefab', '.glb', '.gltf', '.obj'].includes(ext)) return true;
-                            if (ext === '.json' && /(model|prefab|block|item|creature|character|prop)/i.test(relLower)) return true;
+                            if (ext === '.json' && /(model|prefab|block|item|creature|npc|character|monster|animal|mob|prop)/i.test(relLower)) return true;
                             return false;
                         }).map(it => {
                             const relLower = (it.relativePath || '').toLowerCase();
                             const kind = relLower.includes('prefab') ? 'Prefabs'
-                                : relLower.includes('creature') ? 'Creatures'
+                                : /(creature|npc|character|monster|animal|mob|server\/models)/i.test(relLower) ? 'Creatures'
                                 : relLower.includes('item') ? 'Item'
                                 : 'blockymodel';
                             return {
@@ -4451,9 +4451,24 @@ document.addEventListener('DOMContentLoaded', () => {
                         size_bytes: rawContent.length
                     };
                 } else if (parsedJson && !parsedJson.blocks && !parsedJson.elements) {
-                    const modelRef = parsedJson.Model || parsedJson.BlockType?.CustomModel || parsedJson.CustomModel || '';
-                    const texRef = parsedJson.Texture || parsedJson.BlockType?.CustomModelTexture?.[0]?.Texture || parsedJson.CustomModelTexture?.[0]?.Texture || '';
-                    const iconRef = parsedJson.Icon || '';
+                    // Resolver herencia "Parent" de Server/Models (criaturas/personajes) hasta 3 niveles
+                    let mergedDef = parsedJson;
+                    let curParent = parsedJson.Parent || '';
+                    for (let depth = 0; depth < 3 && curParent; depth++) {
+                        const parentItem = findGithubAssetByRef(`${curParent}.json`, ['.json']) || findGithubAssetByRef(curParent, ['.json']);
+                        const parentMeta = parentItem ? (parentItem.rightGithub || parentItem.leftGithub) : null;
+                        if (!parentMeta) break;
+                        const parentRes = await readGithubBlobUnified({ ...parentMeta, name: parentItem.name, token: ghToken });
+                        let parentJson = null;
+                        try { parentJson = JSON.parse(parentRes?.content || ''); } catch (_) {}
+                        if (!parentJson) break;
+                        mergedDef = { ...parentJson, ...mergedDef };
+                        curParent = parentJson.Parent || '';
+                    }
+
+                    const modelRef = mergedDef.Model || mergedDef.BlockType?.CustomModel || mergedDef.CustomModel || '';
+                    const texRef = mergedDef.Texture || mergedDef.BlockType?.CustomModelTexture?.[0]?.Texture || mergedDef.CustomModelTexture?.[0]?.Texture || '';
+                    const iconRef = mergedDef.Icon || '';
 
                     const modelItem = modelRef ? findGithubAssetByRef(modelRef, ['.blockymodel', '.json']) : null;
                     if (modelItem) {
@@ -4471,12 +4486,41 @@ document.addEventListener('DOMContentLoaded', () => {
                                     if (texRes?.dataUrl) texUrl = texRes.dataUrl;
                                 }
                             }
+
+                            // Resolver DefaultAttachments (ej. ojos, cuernos, pelaje, ropa de criaturas/personajes)
+                            const resolvedAttachments = [];
+                            const attDefs = Array.isArray(mergedDef.DefaultAttachments) ? mergedDef.DefaultAttachments
+                                : (Array.isArray(mergedDef.Attachments) ? mergedDef.Attachments : []);
+                            for (const att of attDefs.slice(0, 12)) {
+                                if (!att || !att.Model) continue;
+                                const attModelItem = findGithubAssetByRef(att.Model, ['.blockymodel', '.json']);
+                                const attModelMeta = attModelItem ? (attModelItem.rightGithub || attModelItem.leftGithub) : null;
+                                if (!attModelMeta) continue;
+                                const attModelRes = await readGithubBlobUnified({ ...attModelMeta, name: attModelItem.name, token: ghToken });
+                                if (!attModelRes?.content) continue;
+                                let attTexUrl = null;
+                                const attTexItem = (att.Texture ? findGithubAssetByRef(att.Texture, ['.png']) : null) || findMatchingPngForPath(attModelItem.relativePath);
+                                if (attTexItem) {
+                                    const attTexMeta = attTexItem.rightGithub || attTexItem.leftGithub;
+                                    if (attTexMeta) {
+                                        const attTexRes = await readGithubBlobUnified({ ...attTexMeta, name: attTexItem.name, token: ghToken });
+                                        if (attTexRes?.dataUrl) attTexUrl = attTexRes.dataUrl;
+                                    }
+                                }
+                                resolvedAttachments.push({
+                                    name: attModelItem.name,
+                                    modelContent: attModelRes.content,
+                                    textureDataUrl: attTexUrl
+                                });
+                            }
+
                             resolved = {
                                 kind: 'blockymodel',
                                 modelContent: modelRes?.content || '',
                                 referencedModelRel: modelItem.relativePath,
                                 textureDataUrl: texUrl,
                                 texturePath: texItem ? texItem.relativePath : null,
+                                attachments: resolvedAttachments,
                                 size_bytes: rawContent.length
                             };
                         }
@@ -5332,15 +5376,17 @@ document.addEventListener('DOMContentLoaded', () => {
                             const frontLayout = sh.textureLayout?.front || sh.textureLayout?.top || sh.textureLayout?.back || (sh.textureLayout ? Object.values(sh.textureLayout)[0] : null);
 
                             if (normal.includes('X')) {
+                                // HyBlend geometry.py: plano X usa ejes (u=Z, v=Y), stretch.z para u y stretch.y para v
                                 sx = 0.002;
                                 sy = Math.max(0.01, Math.abs((szDef.y !== undefined ? szDef.y : 1) * (stretch.y !== undefined ? stretch.y : 1)));
-                                sz_len = Math.max(0.01, Math.abs((szDef.x !== undefined ? szDef.x : 1) * (stretch.x !== undefined ? stretch.x : 1)));
+                                sz_len = Math.max(0.01, Math.abs((szDef.x !== undefined ? szDef.x : 1) * (stretch.z !== undefined ? stretch.z : 1)));
                                 uvSizes = { x: szDef.x || 1, y: szDef.y || 1, z: szDef.x || 1 };
                                 if (frontLayout) quadLayout[normal === '+X' ? 'right' : 'left'] = frontLayout;
                             } else if (normal.includes('Y')) {
+                                // HyBlend geometry.py: plano Y usa ejes (u=X, v=Z), stretch.x para u y stretch.z para v
                                 sx = Math.max(0.01, Math.abs((szDef.x !== undefined ? szDef.x : 1) * (stretch.x !== undefined ? stretch.x : 1)));
                                 sy = 0.002;
-                                sz_len = Math.max(0.01, Math.abs((szDef.y !== undefined ? szDef.y : 1) * (stretch.y !== undefined ? stretch.y : 1)));
+                                sz_len = Math.max(0.01, Math.abs((szDef.y !== undefined ? szDef.y : 1) * (stretch.z !== undefined ? stretch.z : 1)));
                                 uvSizes = { x: szDef.x || 1, y: szDef.y || 1, z: szDef.y || 1 };
                                 if (frontLayout) quadLayout[normal === '+Y' ? 'top' : 'bottom'] = frontLayout;
                             } else {
