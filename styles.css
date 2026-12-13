@@ -2946,7 +2946,7 @@ body {
     gap: 14px;
     margin: 12px 18px 10px 18px;
     align-items: stretch;
-    max-height: 460px;
+    max-height: 540px;
     opacity: 1;
     transform: translateY(0);
     overflow: hidden;
@@ -3131,6 +3131,79 @@ body {
     height: 36px;
     padding: 0 16px;
     white-space: nowrap;
+}
+
+.github-account-status {
+    font-size: 0.68rem;
+    color: #38bdf8;
+    background: rgba(56, 189, 248, 0.12);
+    border: 1px solid rgba(56, 189, 248, 0.25);
+    padding: 2px 8px;
+    border-radius: 999px;
+}
+
+.github-account-row {
+    align-items: flex-end;
+}
+
+.github-load-btn {
+    height: 34px;
+    padding: 0 12px;
+    white-space: nowrap;
+    font-size: 0.76rem;
+}
+
+.github-selectors-grid,
+.github-urls-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+}
+
+.github-selectors-grid.hidden {
+    display: none;
+}
+
+.github-side-selector {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+
+.github-side-selector label {
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: #94a3b8;
+}
+
+.github-select-pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+}
+
+.github-select-input {
+    width: 100%;
+    min-width: 0;
+    padding: 6px 8px;
+    font-size: 0.74rem;
+    color: #e2e8f0;
+    background: rgba(2, 6, 23, 0.9);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 8px;
+    outline: none;
+}
+
+.github-select-input:focus {
+    border-color: #22d3ee;
+}
+
+@media (max-width: 760px) {
+    .github-selectors-grid,
+    .github-urls-grid {
+        grid-template-columns: 1fr;
+    }
 }
 
 /* Badge de bloque seleccionado en Visor 3D */

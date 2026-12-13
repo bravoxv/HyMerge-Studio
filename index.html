@@ -195,26 +195,63 @@
                     </div>
                 </div>
 
-                <!-- Derecha: Comparar desde 2 links de GitHub -->
+                <!-- Derecha: Comparar desde GitHub (por Cuenta o Links) -->
                 <div id="github-compare-panel" class="github-compare-panel">
                     <div class="github-panel-header">
                         <span class="github-panel-badge">
                             <i data-lucide="github" style="width:13px;height:13px;"></i>
-                            GITHUB (SIN DESCARGAR)
+                            GITHUB (CUENTA SIN TOKEN O LINKS)
                         </span>
+                        <span id="gh-account-status" class="github-account-status">Público sin token</span>
                     </div>
-                    <div class="github-input-group">
-                        <label for="gh-left-url">Link Original (Commit / Rama / Carpeta):</label>
-                        <input id="gh-left-url" type="text" class="github-url-input" placeholder="Enlace">
+                    <div class="github-compare-row github-account-row">
+                        <div class="github-input-group">
+                            <label for="gh-account-input">Cuenta GitHub (usuario / org):</label>
+                            <input id="gh-account-input" type="text" class="github-url-input" placeholder="Ej: bravoxv">
+                        </div>
+                        <button id="btn-load-gh-repos" class="btn btn-browse github-load-btn" title="Cargar repositorios públicos de la cuenta (sin token necesario)">
+                            <i data-lucide="folder-git-2"></i>
+                            <span>Cargar Repos</span>
+                        </button>
                     </div>
-                    <div class="github-input-group">
-                        <label for="gh-right-url">Link Modificado (Commit / Rama / Carpeta):</label>
-                        <input id="gh-right-url" type="text" class="github-url-input" placeholder="Enlace">
+                    <div id="gh-account-selectors" class="github-selectors-grid hidden">
+                        <div class="github-side-selector">
+                            <label>Original (Repo / Rama o Commit):</label>
+                            <div class="github-select-pair">
+                                <select id="gh-left-repo" class="github-select-input" title="Repositorio Original">
+                                    <option value="">-- Repo --</option>
+                                </select>
+                                <select id="gh-left-ref" class="github-select-input" title="Rama o Commit Original">
+                                    <option value="">-- Rama / Commit --</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="github-side-selector">
+                            <label>Modificado (Repo / Rama o Commit):</label>
+                            <div class="github-select-pair">
+                                <select id="gh-right-repo" class="github-select-input" title="Repositorio Modificado">
+                                    <option value="">-- Repo --</option>
+                                </select>
+                                <select id="gh-right-ref" class="github-select-input" title="Rama o Commit Modificado">
+                                    <option value="">-- Rama / Commit --</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="github-urls-grid">
+                        <div class="github-input-group">
+                            <label for="gh-left-url">Link Original (Commit / Rama / Carpeta):</label>
+                            <input id="gh-left-url" type="text" class="github-url-input" placeholder="https://github.com/cuenta/repo/tree/main">
+                        </div>
+                        <div class="github-input-group">
+                            <label for="gh-right-url">Link Modificado (Commit / Rama / Carpeta):</label>
+                            <input id="gh-right-url" type="text" class="github-url-input" placeholder="https://github.com/cuenta/repo/tree/rama">
+                        </div>
                     </div>
                     <div class="github-compare-row github-bottom-row">
                         <div class="github-input-group github-token-group">
-                            <label for="gh-token-input">Token GitHub (repos privados):</label>
-                            <input id="gh-token-input" type="password" class="github-url-input" placeholder="ghp_... / github_pat_...">
+                            <label for="gh-token-input">Token GitHub (opcional, solo repos privados):</label>
+                            <input id="gh-token-input" type="password" class="github-url-input" placeholder="Opcional (ghp_... / github_pat_...)">
                         </div>
                         <button id="btn-compare-github" class="btn btn-compare-main github-compare-btn" title="Comparar los dos links directamente desde GitHub">
                             <i data-lucide="git-compare"></i>

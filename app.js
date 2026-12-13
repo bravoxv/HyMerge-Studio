@@ -1162,11 +1162,11 @@ document.addEventListener('DOMContentLoaded', () => {
         if (isMediaItem) {
             let leftUrl = null;
             let rightUrl = null;
-            if (item.isGithub && isElectron && window.electronAPI.readGithubBlob) {
+            if (item.isGithub) {
                 footerMessage.textContent = `Descargando imagen desde GitHub: ${item.relativePath}...`;
                 const [resL, resR] = await Promise.all([
-                    item.leftGithub ? window.electronAPI.readGithubBlob({ ...item.leftGithub, name: item.name, token: ghToken }) : Promise.resolve(null),
-                    item.rightGithub ? window.electronAPI.readGithubBlob({ ...item.rightGithub, name: item.name, token: ghToken }) : Promise.resolve(null)
+                    item.leftGithub ? readGithubBlobUnified({ ...item.leftGithub, name: item.name, token: ghToken }) : Promise.resolve(null),
+                    item.rightGithub ? readGithubBlobUnified({ ...item.rightGithub, name: item.name, token: ghToken }) : Promise.resolve(null)
                 ]);
                 leftUrl = resL?.dataUrl || null;
                 rightUrl = resR?.dataUrl || null;
@@ -1189,11 +1189,11 @@ document.addEventListener('DOMContentLoaded', () => {
             footerMessage.textContent = `Previsualizando diferencias de imagen para: ${item.relativePath}`;
         } else {
             showTextEditorMode();
-            if (item.isGithub && isElectron && window.electronAPI.readGithubBlob) {
+            if (item.isGithub) {
                 footerMessage.textContent = `Descargando archivo desde GitHub: ${item.relativePath}...`;
                 const [resL, resR] = await Promise.all([
-                    item.leftGithub ? window.electronAPI.readGithubBlob({ ...item.leftGithub, name: item.name, token: ghToken }) : Promise.resolve({ content: '' }),
-                    item.rightGithub ? window.electronAPI.readGithubBlob({ ...item.rightGithub, name: item.name, token: ghToken }) : Promise.resolve({ content: '' })
+                    item.leftGithub ? readGithubBlobUnified({ ...item.leftGithub, name: item.name, token: ghToken }) : Promise.resolve({ content: '' }),
+                    item.rightGithub ? readGithubBlobUnified({ ...item.rightGithub, name: item.name, token: ghToken }) : Promise.resolve({ content: '' })
                 ]);
                 if (resL?.error || resR?.error) {
                     alert(`Error leyendo archivo de GitHub: ${resL?.error || resR?.error}`);
@@ -1921,16 +1921,508 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const btnToggleGithub = document.getElementById('btn-toggle-github-compare');
     const githubComparePanel = document.getElementById('github-compare-panel');
+    const ghAccountInput = document.getElementById('gh-account-input');
+    const btnLoadGhRepos = document.getElementById('btn-load-gh-repos');
+    const ghAccountStatus = document.getElementById('gh-account-status');
+    const ghAccountSelectors = document.getElementById('gh-account-selectors');
+    const ghLeftRepoSelect = document.getElementById('gh-left-repo');
+    const ghLeftRefSelect = document.getElementById('gh-left-ref');
+    const ghRightRepoSelect = document.getElementById('gh-right-repo');
+    const ghRightRefSelect = document.getElementById('gh-right-ref');
     const ghLeftUrlInput = document.getElementById('gh-left-url');
     const ghRightUrlInput = document.getElementById('gh-right-url');
     const ghTokenInput = document.getElementById('gh-token-input');
     const btnCompareGithub = document.getElementById('btn-compare-github');
 
+    // --- Helpers Web / Electron para GitHub (token opcional) ---
+    async function githubApiGetWeb(apiPath, token) {
+        const headers = { 'Accept': 'application/vnd.github.v3+json' };
+        if (token && token.trim()) {
+            headers['Authorization'] = `Bearer ${token.trim()}`;
+        }
+        const res = await fetch(`https://api.github.com${apiPath}`, { headers });
+        const json = await res.json().catch(() => null);
+        if (res.ok && json !== null) return json;
+        const msg = (json && json.message) ? json.message : `HTTP ${res.status}`;
+        if (res.status === 404) {
+            throw new Error(`No encontrado o repositorio privado sin token válido (${msg})`);
+        }
+        if (res.status === 401 || res.status === 403) {
+            throw new Error(`Acceso denegado / límite de API GitHub (${msg})`);
+        }
+        throw new Error(`GitHub API error: ${msg}`);
+    }
+
+    function parseGithubAccountWeb(rawAccount) {
+        let cleaned = String(rawAccount || '').trim().replace(/^@+/, '');
+        if (!cleaned) throw new Error('Ingresa un nombre de cuenta o usuario de GitHub.');
+        if (/^https?:\/\//i.test(cleaned)) {
+            let parsed;
+            try {
+                parsed = new URL(cleaned);
+            } catch (_) {
+                throw new Error(`Cuenta o URL de GitHub inválida: ${rawAccount}`);
+            }
+            if (!/^(www\.)?github\.com$/i.test(parsed.hostname)) {
+                throw new Error(`La URL debe pertenecer a github.com: ${rawAccount}`);
+            }
+            const parts = parsed.pathname.split('/').filter(Boolean);
+            if (!parts[0]) throw new Error(`Falta el nombre de usuario en la URL: ${rawAccount}`);
+            cleaned = parts[0];
+        } else {
+            cleaned = cleaned.split('/')[0].trim();
+        }
+        if (!/^[a-zA-Z0-9-]+$/.test(cleaned)) {
+            throw new Error(`Nombre de cuenta de GitHub inválido: ${cleaned}`);
+        }
+        return cleaned;
+    }
+
+    function parseGithubUrlWeb(rawUrl) {
+        const cleaned = String(rawUrl || '').trim().replace(/\/+$/, '');
+        let parsed;
+        try {
+            parsed = new URL(cleaned);
+        } catch (_) {
+            throw new Error(`URL de GitHub inválida: ${rawUrl}`);
+        }
+        if (!/^(www\.)?github\.com$/i.test(parsed.hostname)) {
+            throw new Error(`La URL debe pertenecer a github.com: ${rawUrl}`);
+        }
+        const parts = parsed.pathname.split('/').filter(Boolean);
+        if (parts.length < 2) {
+            throw new Error(`Falta usuario/repositorio en la URL: ${rawUrl}`);
+        }
+        const owner = parts[0];
+        const repo = parts[1].replace(/\.git$/i, '');
+        let ref = 'HEAD';
+        let subpath = '';
+        if (parts[2] === 'commit' && parts[3]) {
+            ref = parts[3];
+        } else if (parts[2] === 'tree' && parts[3]) {
+            ref = parts[3];
+            if (parts.length > 4) subpath = parts.slice(4).join('/');
+        } else if (parts[2] === 'blob' && parts[3]) {
+            ref = parts[3];
+            if (parts.length > 4) subpath = parts.slice(4, -1).join('/');
+        }
+        return { owner, repo, ref, subpath };
+    }
+
+    async function fetchGithubTreeMapWeb(parsed, token) {
+        const { owner, repo, ref, subpath } = parsed;
+        if (subpath) {
+            try {
+                const rootTree = await githubApiGetWeb(`/repos/${owner}/${repo}/git/trees/${encodeURIComponent(ref)}`, token);
+                const segments = subpath.split('/').filter(Boolean);
+                let currentTree = rootTree;
+                let resolvedSubSha = null;
+                for (let s = 0; s < segments.length; s++) {
+                    const seg = segments[s];
+                    const match = (currentTree.tree || []).find(t => t.type === 'tree' && t.path === seg);
+                    if (!match) { resolvedSubSha = null; break; }
+                    if (s === segments.length - 1) {
+                        resolvedSubSha = match.sha;
+                    } else {
+                        currentTree = await githubApiGetWeb(`/repos/${owner}/${repo}/git/trees/${match.sha}`, token);
+                    }
+                }
+                if (resolvedSubSha) {
+                    const subData = await githubApiGetWeb(`/repos/${owner}/${repo}/git/trees/${resolvedSubSha}?recursive=1`, token);
+                    const map = new Map();
+                    for (const entry of (subData.tree || [])) {
+                        if (entry.type === 'blob') {
+                            map.set(entry.path, { path: `${subpath}/${entry.path}`, sha: entry.sha, size: entry.size || 0 });
+                        }
+                    }
+                    return map;
+                }
+            } catch (_) {
+                // Fallback al árbol recursivo completo
+            }
+        }
+        const data = await githubApiGetWeb(`/repos/${owner}/${repo}/git/trees/${encodeURIComponent(ref)}?recursive=1`, token);
+        const map = new Map();
+        const prefix = subpath ? `${subpath}/` : '';
+        for (const entry of (data.tree || [])) {
+            if (entry.type !== 'blob') continue;
+            if (prefix) {
+                if (!entry.path.startsWith(prefix)) continue;
+                const rel = entry.path.slice(prefix.length);
+                map.set(rel, { path: entry.path, sha: entry.sha, size: entry.size || 0 });
+            } else {
+                map.set(entry.path, { path: entry.path, sha: entry.sha, size: entry.size || 0 });
+            }
+        }
+        return map;
+    }
+
+    async function listGithubReposUnified({ account, token }) {
+        if (isElectron && window.electronAPI?.listGithubRepos) {
+            return window.electronAPI.listGithubRepos({ account, token });
+        }
+        try {
+            const username = parseGithubAccountWeb(account);
+            const cleanToken = (token || '').trim();
+            let repos = [];
+            try {
+                repos = await githubApiGetWeb(`/users/${encodeURIComponent(username)}/repos?per_page=100&sort=updated&type=all`, cleanToken);
+            } catch (err) {
+                try {
+                    repos = await githubApiGetWeb(`/orgs/${encodeURIComponent(username)}/repos?per_page=100&sort=updated&type=all`, cleanToken);
+                } catch (_) {
+                    throw err;
+                }
+            }
+            const repoMap = new Map();
+            for (const r of (Array.isArray(repos) ? repos : [])) {
+                repoMap.set(r.full_name.toLowerCase(), r);
+            }
+            if (cleanToken) {
+                try {
+                    const authRepos = await githubApiGetWeb('/user/repos?per_page=100&sort=updated&affiliation=owner,collaborator,organization_member', cleanToken);
+                    for (const r of (Array.isArray(authRepos) ? authRepos : [])) {
+                        if (r.owner?.login?.toLowerCase() === username.toLowerCase()) {
+                            repoMap.set(r.full_name.toLowerCase(), r);
+                        }
+                    }
+                } catch (_) {}
+            }
+            const list = Array.from(repoMap.values())
+                .sort((a, b) => new Date(b.updated_at || 0) - new Date(a.updated_at || 0))
+                .map(r => ({
+                    name: r.name,
+                    full_name: r.full_name,
+                    owner: r.owner?.login || username,
+                    private: Boolean(r.private),
+                    default_branch: r.default_branch || 'main',
+                    html_url: r.html_url,
+                    updated_at: r.updated_at
+                }));
+            return { account: username, repos: list };
+        } catch (err) {
+            return { error: err.message };
+        }
+    }
+
+    async function listGithubRefsUnified({ owner, repo, token }) {
+        if (isElectron && window.electronAPI?.listGithubRefs) {
+            return window.electronAPI.listGithubRefs({ owner, repo, token });
+        }
+        try {
+            const cleanToken = (token || '').trim();
+            const [branchesRes, commitsRes] = await Promise.allSettled([
+                githubApiGetWeb(`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/branches?per_page=100`, cleanToken),
+                githubApiGetWeb(`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/commits?per_page=20`, cleanToken)
+            ]);
+            if (branchesRes.status === 'rejected' && commitsRes.status === 'rejected') {
+                throw branchesRes.reason || commitsRes.reason;
+            }
+            const branches = (branchesRes.status === 'fulfilled' && Array.isArray(branchesRes.value))
+                ? branchesRes.value.map(b => ({ name: b.name, sha: b.commit?.sha || '' }))
+                : [];
+            const commits = (commitsRes.status === 'fulfilled' && Array.isArray(commitsRes.value))
+                ? commitsRes.value.map(c => ({
+                    sha: c.sha,
+                    shortSha: (c.sha || '').slice(0, 7),
+                    message: (c.commit?.message || '').split('\n')[0].slice(0, 60)
+                }))
+                : [];
+            return { branches, commits };
+        } catch (err) {
+            return { error: err.message };
+        }
+    }
+
+    async function compareGithubUnified({ leftUrl, rightUrl, token }) {
+        if (isElectron && window.electronAPI?.compareGithub) {
+            return window.electronAPI.compareGithub({ leftUrl, rightUrl, token });
+        }
+        try {
+            const leftParsed = parseGithubUrlWeb(leftUrl);
+            const rightParsed = parseGithubUrlWeb(rightUrl);
+            const [leftMap, rightMap] = await Promise.all([
+                fetchGithubTreeMapWeb(leftParsed, token),
+                fetchGithubTreeMapWeb(rightParsed, token)
+            ]);
+            const resultMap = new Map();
+            for (const [rel, f] of leftMap.entries()) {
+                const name = rel.split('/').pop();
+                const isImg = isImage(name);
+                const isVid = isVideo(name);
+                const dotIdx = name.lastIndexOf('.');
+                resultMap.set(rel, {
+                    relativePath: rel,
+                    name,
+                    ext: dotIdx >= 0 ? name.slice(dotIdx).toLowerCase() : '',
+                    isImage: isImg,
+                    isVideo: isVid,
+                    isMedia: isImg || isVid,
+                    isGithub: true,
+                    inLeft: true,
+                    leftPath: `gh://${leftParsed.owner}/${leftParsed.repo}/${leftParsed.ref}/${f.path}`,
+                    leftGithub: { owner: leftParsed.owner, repo: leftParsed.repo, sha: f.sha, path: f.path, ref: leftParsed.ref },
+                    leftSize: f.size,
+                    leftDate: null,
+                    inRight: false,
+                    rightPath: null,
+                    rightGithub: null,
+                    rightSize: null,
+                    rightDate: null,
+                    status: 'left-only'
+                });
+            }
+            for (const [rel, f] of rightMap.entries()) {
+                const name = rel.split('/').pop();
+                const isImg = isImage(name);
+                const isVid = isVideo(name);
+                const dotIdx = name.lastIndexOf('.');
+                if (resultMap.has(rel)) {
+                    const item = resultMap.get(rel);
+                    item.inRight = true;
+                    item.rightPath = `gh://${rightParsed.owner}/${rightParsed.repo}/${rightParsed.ref}/${f.path}`;
+                    item.rightGithub = { owner: rightParsed.owner, repo: rightParsed.repo, sha: f.sha, path: f.path, ref: rightParsed.ref };
+                    item.rightSize = f.size;
+                    item.status = (item.leftGithub.sha === f.sha) ? 'identical' : 'modified';
+                } else {
+                    resultMap.set(rel, {
+                        relativePath: rel,
+                        name,
+                        ext: dotIdx >= 0 ? name.slice(dotIdx).toLowerCase() : '',
+                        isImage: isImg,
+                        isVideo: isVid,
+                        isMedia: isImg || isVid,
+                        isGithub: true,
+                        inLeft: false,
+                        leftPath: null,
+                        leftGithub: null,
+                        leftSize: null,
+                        leftDate: null,
+                        inRight: true,
+                        rightPath: `gh://${rightParsed.owner}/${rightParsed.repo}/${rightParsed.ref}/${f.path}`,
+                        rightGithub: { owner: rightParsed.owner, repo: rightParsed.repo, sha: f.sha, path: f.path, ref: rightParsed.ref },
+                        rightSize: f.size,
+                        rightDate: null,
+                        status: 'right-only'
+                    });
+                }
+            }
+            return Array.from(resultMap.values()).sort((a, b) => a.relativePath.localeCompare(b.relativePath));
+        } catch (err) {
+            return { error: err.message };
+        }
+    }
+
+    async function readGithubBlobUnified({ owner, repo, sha, name, token }) {
+        if (isElectron && window.electronAPI?.readGithubBlob) {
+            return window.electronAPI.readGithubBlob({ owner, repo, sha, name, token });
+        }
+        try {
+            const data = await githubApiGetWeb(`/repos/${owner}/${repo}/git/blobs/${sha}`, token);
+            const rawB64 = (data.content || '').replace(/\n/g, '');
+            const dotIdx = (name || '').lastIndexOf('.');
+            const ext = dotIdx >= 0 ? name.slice(dotIdx).toLowerCase() : '';
+            if (isImage(name)) {
+                const mime = ext === '.svg' ? 'image/svg+xml' : ext === '.png' ? 'image/png' : 'image/jpeg';
+                return { name, isMedia: true, isImage: true, isVideo: false, dataUrl: `data:${mime};base64,${rawB64}` };
+            }
+            const bin = atob(rawB64);
+            const bytes = new Uint8Array(bin.length);
+            for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+            const content = new TextDecoder('utf-8').decode(bytes);
+            return { name, isMedia: false, content };
+        } catch (err) {
+            return { error: err.message };
+        }
+    }
+
     if (ghTokenInput) {
         const savedToken = localStorage.getItem('hycreator_gh_token');
         if (savedToken) ghTokenInput.value = savedToken;
-        ghTokenInput.addEventListener('change', () => {
+        const syncTokenStatus = () => {
+            const hasToken = Boolean(ghTokenInput.value.trim());
             localStorage.setItem('hycreator_gh_token', ghTokenInput.value.trim());
+            if (ghAccountStatus) {
+                ghAccountStatus.textContent = hasToken ? 'Con token (incluye privados)' : 'Público sin token';
+            }
+        };
+        syncTokenStatus();
+        ghTokenInput.addEventListener('change', syncTokenStatus);
+        ghTokenInput.addEventListener('input', syncTokenStatus);
+    }
+
+    if (ghAccountInput) {
+        const savedAccount = localStorage.getItem('hycreator_gh_account');
+        if (savedAccount) ghAccountInput.value = savedAccount;
+        ghAccountInput.addEventListener('change', () => {
+            localStorage.setItem('hycreator_gh_account', ghAccountInput.value.trim());
+        });
+    }
+
+    let loadedGhRepos = [];
+
+    function buildGithubRefUrl(owner, repo, refValue, refType) {
+        if (refType === 'commit') {
+            return `https://github.com/${owner}/${repo}/commit/${refValue}`;
+        }
+        return `https://github.com/${owner}/${repo}/tree/${refValue}`;
+    }
+
+    async function populateRefsForSide(side, fullName) {
+        const refSelect = side === 'left' ? ghLeftRefSelect : ghRightRefSelect;
+        const urlInput = side === 'left' ? ghLeftUrlInput : ghRightUrlInput;
+        if (!refSelect) return;
+
+        if (!fullName) {
+            refSelect.innerHTML = '<option value="">-- Rama / Commit --</option>';
+            return;
+        }
+
+        const repoObj = loadedGhRepos.find(r => r.full_name === fullName);
+        const [owner, repo] = fullName.split('/');
+        const token = (ghTokenInput?.value || '').trim();
+
+        refSelect.innerHTML = '<option value="">Cargando ramas...</option>';
+        const res = await listGithubRefsUnified({ owner, repo, token });
+        if (res && res.error) {
+            refSelect.innerHTML = `<option value="">Error: ${res.error}</option>`;
+            return;
+        }
+
+        const branches = res?.branches || [];
+        const commits = res?.commits || [];
+        const defaultBranch = repoObj?.default_branch || (branches[0]?.name || 'main');
+
+        let html = '';
+        if (branches.length > 0) {
+            html += '<optgroup label="Ramas">';
+            for (const b of branches) {
+                const selected = b.name === defaultBranch ? ' selected' : '';
+                html += `<option value="branch:${b.name}"${selected}>${b.name}</option>`;
+            }
+            html += '</optgroup>';
+        }
+        if (commits.length > 0) {
+            html += '<optgroup label="Commits recientes">';
+            for (const c of commits) {
+                html += `<option value="commit:${c.sha}">${c.shortSha} - ${c.message.replace(/</g, '&lt;')}</option>`;
+            }
+            html += '</optgroup>';
+        }
+        if (!html) {
+            html = `<option value="branch:${defaultBranch}" selected>${defaultBranch}</option>`;
+        }
+        refSelect.innerHTML = html;
+
+        const chosen = refSelect.value || `branch:${defaultBranch}`;
+        const [refType, ...rest] = chosen.split(':');
+        const refVal = rest.join(':');
+        if (urlInput && refVal) {
+            urlInput.value = buildGithubRefUrl(owner, repo, refVal, refType);
+        }
+    }
+
+    function wireSideSelectors(side) {
+        const repoSelect = side === 'left' ? ghLeftRepoSelect : ghRightRepoSelect;
+        const refSelect = side === 'left' ? ghLeftRefSelect : ghRightRefSelect;
+        const urlInput = side === 'left' ? ghLeftUrlInput : ghRightUrlInput;
+
+        if (repoSelect) {
+            repoSelect.addEventListener('change', () => {
+                populateRefsForSide(side, repoSelect.value);
+            });
+        }
+        if (refSelect) {
+            refSelect.addEventListener('change', () => {
+                const fullName = repoSelect?.value;
+                const val = refSelect.value;
+                if (!fullName || !val || !urlInput) return;
+                const [owner, repo] = fullName.split('/');
+                const [refType, ...rest] = val.split(':');
+                const refVal = rest.join(':');
+                if (refVal) {
+                    urlInput.value = buildGithubRefUrl(owner, repo, refVal, refType);
+                }
+            });
+        }
+    }
+    wireSideSelectors('left');
+    wireSideSelectors('right');
+
+    async function loadGithubAccountRepos() {
+        const account = (ghAccountInput?.value || '').trim();
+        const token = (ghTokenInput?.value || '').trim();
+        if (!account) {
+            alert('Ingresa una cuenta o usuario de GitHub (por ejemplo: bravoxv).');
+            return;
+        }
+        localStorage.setItem('hycreator_gh_account', account);
+        if (token) localStorage.setItem('hycreator_gh_token', token);
+
+        if (btnLoadGhRepos) {
+            btnLoadGhRepos.disabled = true;
+            btnLoadGhRepos.innerHTML = '<i data-lucide="loader-2" class="spin-icon"></i><span>Cargando...</span>';
+            if (window.lucide) lucide.createIcons();
+        }
+        footerMessage.textContent = `Cargando repositorios de la cuenta ${account}...`;
+
+        try {
+            const res = await listGithubReposUnified({ account, token });
+            if (res && res.error) {
+                alert(`Error cargando repositorios de ${account}: ${res.error}`);
+                footerMessage.textContent = `Error: ${res.error}`;
+                return;
+            }
+            loadedGhRepos = res?.repos || [];
+            if (loadedGhRepos.length === 0) {
+                alert(`No se encontraron repositorios accesibles para la cuenta "${res?.account || account}".`);
+                footerMessage.textContent = `Sin repositorios visibles para ${account}.`;
+                return;
+            }
+
+            const optionsHtml = ['<option value="">-- Selecciona repositorio --</option>']
+                .concat(loadedGhRepos.map(r => `<option value="${r.full_name}">${r.private ? '🔒 ' : ''}${r.name}</option>`))
+                .join('');
+
+            if (ghLeftRepoSelect) ghLeftRepoSelect.innerHTML = optionsHtml;
+            if (ghRightRepoSelect) ghRightRepoSelect.innerHTML = optionsHtml;
+            if (ghAccountSelectors) ghAccountSelectors.classList.remove('hidden');
+
+            // Preseleccionar el primer repo en ambos lados para agilizar
+            const firstRepo = loadedGhRepos[0].full_name;
+            if (ghLeftRepoSelect && !ghLeftRepoSelect.value) {
+                ghLeftRepoSelect.value = firstRepo;
+                populateRefsForSide('left', firstRepo);
+            }
+            if (ghRightRepoSelect && !ghRightRepoSelect.value) {
+                ghRightRepoSelect.value = firstRepo;
+                populateRefsForSide('right', firstRepo);
+            }
+
+            if (ghAccountStatus) {
+                ghAccountStatus.textContent = `${res.account}: ${loadedGhRepos.length} repos`;
+            }
+            footerMessage.textContent = `${loadedGhRepos.length} repositorios cargados para "${res.account}"${token ? ' (con token)' : ' (sin token)'}.`;
+        } catch (err) {
+            alert(`Error consultando cuenta de GitHub: ${err.message}`);
+        } finally {
+            if (btnLoadGhRepos) {
+                btnLoadGhRepos.disabled = false;
+                btnLoadGhRepos.innerHTML = '<i data-lucide="folder-git-2"></i><span>Cargar Repos</span>';
+                if (window.lucide) lucide.createIcons();
+            }
+        }
+    }
+
+    if (btnLoadGhRepos) {
+        btnLoadGhRepos.addEventListener('click', loadGithubAccountRepos);
+    }
+    if (ghAccountInput) {
+        ghAccountInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                loadGithubAccountRepos();
+            }
         });
     }
 
@@ -1946,14 +2438,10 @@ document.addEventListener('DOMContentLoaded', () => {
             const rightUrl = (ghRightUrlInput?.value || '').trim();
             const token = (ghTokenInput?.value || '').trim();
             if (!leftUrl || !rightUrl) {
-                alert('Ingresa los dos links de GitHub (Original y Modificado) para comparar.');
+                alert('Selecciona un repositorio/rama o ingresa los dos links de GitHub (Original y Modificado) para comparar.');
                 return;
             }
             if (token) localStorage.setItem('hycreator_gh_token', token);
-            if (!isElectron || !window.electronAPI.compareGithub) {
-                alert('La comparación directa de GitHub solo está disponible en la app Electron.');
-                return;
-            }
 
             btnCompareGithub.disabled = true;
             btnCompareGithub.innerHTML = '<i data-lucide="loader-2" class="spin-icon"></i><span>Consultando...</span>';
@@ -1962,14 +2450,14 @@ document.addEventListener('DOMContentLoaded', () => {
             footerMessage.textContent = 'Consultando árboles de archivos en GitHub...';
 
             let unlisten = null;
-            if (window.electronAPI.onCompareProgress) {
+            if (isElectron && window.electronAPI?.onCompareProgress) {
                 unlisten = window.electronAPI.onCompareProgress((data) => {
                     if (data && data.message) footerMessage.textContent = data.message;
                 });
             }
 
             try {
-                const result = await window.electronAPI.compareGithub({ leftUrl, rightUrl, token });
+                const result = await compareGithubUnified({ leftUrl, rightUrl, token });
                 if (result && result.error) {
                     alert(`Error de GitHub: ${result.error}`);
                     footerMessage.textContent = `Error: ${result.error}`;

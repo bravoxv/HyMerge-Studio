@@ -22,5 +22,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
     writeClipboardImage: (dataUrl) => ipcRenderer.invoke('clipboard:writeImage', dataUrl),
     saveImageDialog: (params) => ipcRenderer.invoke('dialog:saveImage', params),
     compareGithub: (params) => ipcRenderer.invoke('github:compare', params),
-    readGithubBlob: (params) => ipcRenderer.invoke('github:readBlob', params)
+    readGithubBlob: (params) => ipcRenderer.invoke('github:readBlob', params),
+    listGithubRepos: (params) => ipcRenderer.invoke('github:listRepos', params),
+    listGithubRefs: (params) => ipcRenderer.invoke('github:listRefs', params)
 });

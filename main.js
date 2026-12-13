@@ -785,3 +785,111 @@ ipcMain.handle('github:readBlob', async (event, { owner, repo, sha, name, token 
         return { error: err.message };
     }
 });
+
+function parseGithubAccount(rawAccount) {
+    let cleaned = String(rawAccount || '').trim().replace(/^@+/, '');
+    if (!cleaned) throw new Error('Ingresa un nombre de cuenta o usuario de GitHub.');
+    if (/^https?:\/\//i.test(cleaned)) {
+        let parsed;
+        try {
+            parsed = new URL(cleaned);
+        } catch (_) {
+            throw new Error(`Cuenta o URL de GitHub inválida: ${rawAccount}`);
+        }
+        if (!/^(www\.)?github\.com$/i.test(parsed.hostname)) {
+            throw new Error(`La URL debe pertenecer a github.com: ${rawAccount}`);
+        }
+        const parts = parsed.pathname.split('/').filter(Boolean);
+        if (!parts[0]) throw new Error(`Falta el nombre de usuario en la URL: ${rawAccount}`);
+        cleaned = parts[0];
+    } else {
+        cleaned = cleaned.split('/')[0].trim();
+    }
+    if (!/^[a-zA-Z0-9-]+$/.test(cleaned)) {
+        throw new Error(`Nombre de cuenta de GitHub inválido: ${cleaned}`);
+    }
+    return cleaned;
+}
+
+ipcMain.handle('github:listRepos', async (event, { account, token }) => {
+    try {
+        const username = parseGithubAccount(account);
+        const cleanToken = (token || '').trim();
+        let repos = [];
+        try {
+            repos = await githubApiGet(`/users/${encodeURIComponent(username)}/repos?per_page=100&sort=updated&type=all`, cleanToken);
+        } catch (err) {
+            // Si no existe como usuario, intentar como organización
+            try {
+                repos = await githubApiGet(`/orgs/${encodeURIComponent(username)}/repos?per_page=100&sort=updated&type=all`, cleanToken);
+            } catch (_) {
+                throw err;
+            }
+        }
+
+        const repoMap = new Map();
+        for (const r of (Array.isArray(repos) ? repos : [])) {
+            repoMap.set(r.full_name.toLowerCase(), r);
+        }
+
+        // Si hay token opcional, también incluir repos privados accesibles de esa cuenta
+        if (cleanToken) {
+            try {
+                const authRepos = await githubApiGet('/user/repos?per_page=100&sort=updated&affiliation=owner,collaborator,organization_member', cleanToken);
+                for (const r of (Array.isArray(authRepos) ? authRepos : [])) {
+                    if (r.owner && r.owner.login && r.owner.login.toLowerCase() === username.toLowerCase()) {
+                        repoMap.set(r.full_name.toLowerCase(), r);
+                    }
+                }
+            } catch (_) {
+                // Ignorar si el token no tiene scope repo o falla /user/repos
+            }
+        }
+
+        const list = Array.from(repoMap.values())
+            .sort((a, b) => new Date(b.updated_at || 0) - new Date(a.updated_at || 0))
+            .map(r => ({
+                name: r.name,
+                full_name: r.full_name,
+                owner: r.owner?.login || username,
+                private: Boolean(r.private),
+                default_branch: r.default_branch || 'main',
+                html_url: r.html_url,
+                updated_at: r.updated_at
+            }));
+
+        return { account: username, repos: list };
+    } catch (err) {
+        return { error: err.message };
+    }
+});
+
+ipcMain.handle('github:listRefs', async (event, { owner, repo, token }) => {
+    try {
+        const cleanToken = (token || '').trim();
+        const [branchesRes, commitsRes] = await Promise.allSettled([
+            githubApiGet(`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/branches?per_page=100`, cleanToken),
+            githubApiGet(`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/commits?per_page=20`, cleanToken)
+        ]);
+
+        if (branchesRes.status === 'rejected' && commitsRes.status === 'rejected') {
+            throw branchesRes.reason || commitsRes.reason;
+        }
+
+        const branches = (branchesRes.status === 'fulfilled' && Array.isArray(branchesRes.value))
+            ? branchesRes.value.map(b => ({ name: b.name, sha: b.commit?.sha || '' }))
+            : [];
+
+        const commits = (commitsRes.status === 'fulfilled' && Array.isArray(commitsRes.value))
+            ? commitsRes.value.map(c => ({
+                sha: c.sha,
+                shortSha: (c.sha || '').slice(0, 7),
+                message: (c.commit?.message || '').split('\n')[0].slice(0, 60)
+            }))
+            : [];
+
+        return { branches, commits };
+    } catch (err) {
+        return { error: err.message };
+    }
+});
