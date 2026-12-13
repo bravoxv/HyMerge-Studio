@@ -4110,26 +4110,105 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (spinner) spinner.classList.remove('hidden');
 
+        function getFilteredGithub3dItems() {
+            const gh3dItems = (folderItemsList || []).filter(it => {
+                if (!it.isGithub) return false;
+                const relLower = (it.relativePath || '').toLowerCase();
+                const ext = (it.ext || '').toLowerCase();
+                if (['.blockymodel', '.prefab', '.glb', '.gltf', '.obj'].includes(ext)) return true;
+                if (ext === '.json' && /(model|prefab|block|item|creature|npc|character|monster|animal|mob|prop|dungeon|worldgen|structure|building|ruin|village|instance)/i.test(relLower)) return true;
+                return false;
+            }).map(it => {
+                const relLower = (it.relativePath || '').toLowerCase();
+                const ext = (it.ext || '').toLowerCase();
+                const isMeshFile = ['.blockymodel', '.glb', '.gltf', '.obj'].includes(ext);
+                const isAttachment = /(body_attachments|cosmetics|hair|beard|eyebrow|eyes|mouth)/i.test(relLower);
+                const isPrefab = !isMeshFile && (
+                    relLower.endsWith('.prefab.json') ||
+                    relLower.endsWith('.prefab') ||
+                    /(^|\/)(prefabs?|worldgen|dungeons?|structures?|instances?)\//i.test(relLower) ||
+                    relLower.includes('prefab')
+                );
+                const kind = isPrefab ? 'Prefabs'
+                    : (!isAttachment && /(creature|npc|monster|animal|mob|server\/models|characters\/)/i.test(relLower)) ? 'Creatures'
+                    : (!isMeshFile && relLower.includes('item')) ? 'Item'
+                    : 'blockymodel';
+                return {
+                    name: it.name,
+                    rel: it.relativePath,
+                    kind,
+                    isServerModel: relLower.startsWith('server/models/'),
+                    size: it.rightSize || it.leftSize || 0,
+                    githubMeta: it.rightGithub || it.leftGithub
+                };
+            }).sort((a, b) => (b.isServerModel ? 1 : 0) - (a.isServerModel ? 1 : 0));
+
+            const term = (hycreatorSearchTerm || '').toLowerCase();
+            const kind = (hycreatorActiveCategory || 'Todos').toLowerCase();
+            return gh3dItems.filter(it => {
+                const matchTerm = !term || it.name.toLowerCase().includes(term) || it.rel.toLowerCase().includes(term);
+                const matchCat = kind === 'todos' || it.kind.toLowerCase() === kind;
+                return matchTerm && matchCat;
+            });
+        }
+
+        function buildCatalogTreeFromItems(items) {
+            const root = { isFolder: true, name: 'root', childrenMap: new Map(), files: [] };
+            for (const it of items) {
+                const parts = (it.rel || it.name || '').split('/').filter(Boolean);
+                let curr = root;
+                for (let i = 0; i < parts.length - 1; i++) {
+                    const seg = parts[i];
+                    if (!curr.childrenMap.has(seg)) {
+                        curr.childrenMap.set(seg, { isFolder: true, name: seg, childrenMap: new Map(), files: [] });
+                    }
+                    curr = curr.childrenMap.get(seg);
+                }
+                curr.files.push({ ...it, isFolder: false });
+            }
+            const finalize = (node) => {
+                const folders = Array.from(node.childrenMap.values())
+                    .sort((a, b) => a.name.localeCompare(b.name))
+                    .map(finalize);
+                const files = node.files.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+                const children = [...folders, ...files];
+                const count = folders.reduce((acc, f) => acc + f.count, 0) + files.length;
+                return { isFolder: true, name: node.name, count, children };
+            };
+            return finalize(root).children;
+        }
+
         try {
-            if (hycreatorViewMode === 'tree' && hycreatorDataSource === 'hycreator' && isElectron && window.electronAPI.hycreatorGetCatalogTree) {
+            if (hycreatorViewMode === 'tree' && hycreatorDataSource === 'hycreator') {
                 // MODO ÁRBOL DE CARPETAS (Sin paginación, navegación jerárquica fluida)
                 if (paginationWrap) paginationWrap.style.display = 'none';
 
-                const kindParam = hycreatorActiveCategory === 'Todos' ? '' : hycreatorActiveCategory;
-                const chObj = hycreatorInfo?.channels && hycreatorInfo.channels[hycreatorActiveChannel];
-                const res = await window.electronAPI.hycreatorGetCatalogTree({
-                    channel: hycreatorActiveChannel,
-                    scanFile: chObj ? chObj.scanPath : (hycreatorInfo?.active_scan_path || null),
-                    filterKind: kindParam || null,
-                    searchTerm: hycreatorSearchTerm || null
-                });
+                let treeNodes = [];
+                if (isElectron && window.electronAPI.hycreatorGetCatalogTree) {
+                    const kindParam = hycreatorActiveCategory === 'Todos' ? '' : hycreatorActiveCategory;
+                    const chObj = hycreatorInfo?.channels && hycreatorInfo.channels[hycreatorActiveChannel];
+                    const res = await window.electronAPI.hycreatorGetCatalogTree({
+                        channel: hycreatorActiveChannel,
+                        scanFile: chObj ? chObj.scanPath : (hycreatorInfo?.active_scan_path || null),
+                        filterKind: kindParam || null,
+                        searchTerm: hycreatorSearchTerm || null
+                    });
+                    hycreatorTotalItems = res.total || 0;
+                    treeNodes = res.tree || [];
+                } else {
+                    const filtered = getFilteredGithub3dItems();
+                    hycreatorTotalItems = filtered.length;
+                    treeNodes = buildCatalogTreeFromItems(filtered);
+                }
 
-                hycreatorTotalItems = res.total || 0;
                 countLabel.textContent = `${hycreatorTotalItems.toLocaleString()} elementos`;
-                renderCatalogTree(itemList, res.tree || []);
+                renderCatalogTree(itemList, treeNodes);
+                if (treeNodes.length === 0 && !isElectron && itemList) {
+                    itemList.innerHTML = '<div class="empty-list-msg">En modo Web, compara un repositorio de GitHub con modelos (.blockymodel, .json, .obj) o arrastra un archivo 3D al visor.</div>';
+                }
 
                 // Auto-seleccionar primer elemento si no hay ninguno seleccionado
-                if (!hycreatorSelectedItem && res.tree && res.tree.length > 0) {
+                if (!hycreatorSelectedItem && treeNodes.length > 0) {
                     function findFirstFile(nodes) {
                         for (const n of nodes) {
                             if (!n.isFolder) return n;
@@ -4140,7 +4219,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         }
                         return null;
                     }
-                    const first = findFirstFile(res.tree);
+                    const first = findFirstFile(treeNodes);
                     if (first) selectItem(first);
                 }
 
@@ -4164,40 +4243,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         hycreatorCatalogItems = res.items || [];
                         hycreatorTotalItems = res.items ? (res.total || 0) : 0;
                     } else {
-                        // Modo Web (o sin backend HyCreator): extraer modelos 3D y todos los prefabs del repositorio de GitHub comparado
-                        const gh3dItems = (folderItemsList || []).filter(it => {
-                            if (!it.isGithub) return false;
-                            const relLower = (it.relativePath || '').toLowerCase();
-                            const ext = (it.ext || '').toLowerCase();
-                            if (['.blockymodel', '.prefab', '.glb', '.gltf', '.obj'].includes(ext)) return true;
-                            if (ext === '.json' && /(model|prefab|block|item|creature|npc|character|monster|animal|mob|prop|dungeon|worldgen|structure|building|ruin|village|instance)/i.test(relLower)) return true;
-                            return false;
-                        }).map(it => {
-                            const relLower = (it.relativePath || '').toLowerCase();
-                            const isAttachment = /(body_attachments|cosmetics|hair|beard|eyebrow|eyes|mouth)/i.test(relLower);
-                            const isPrefab = relLower.endsWith('.prefab.json') || relLower.endsWith('.prefab') || /(^|\/)(prefabs?|worldgen|dungeons?|structures?|instances?)\//i.test(relLower) || relLower.includes('prefab');
-                            const kind = isPrefab ? 'Prefabs'
-                                : (!isAttachment && /(creature|npc|monster|animal|mob|server\/models|characters\/)/i.test(relLower)) ? 'Creatures'
-                                : relLower.includes('item') ? 'Item'
-                                : 'blockymodel';
-                            return {
-                                name: it.name,
-                                rel: it.relativePath,
-                                kind,
-                                isServerModel: relLower.startsWith('server/models/'),
-                                size: it.rightSize || it.leftSize || 0,
-                                githubMeta: it.rightGithub || it.leftGithub
-                            };
-                        }).sort((a, b) => (b.isServerModel ? 1 : 0) - (a.isServerModel ? 1 : 0));
-
-                        const term = (hycreatorSearchTerm || '').toLowerCase();
-                        const kind = (hycreatorActiveCategory || 'Todos').toLowerCase();
-                        const filtered = gh3dItems.filter(it => {
-                            const matchTerm = !term || it.name.toLowerCase().includes(term) || it.rel.toLowerCase().includes(term);
-                            const matchCat = kind === 'todos' || it.kind.toLowerCase() === kind;
-                            return matchTerm && matchCat;
-                        });
-
+                        const filtered = getFilteredGithub3dItems();
                         hycreatorTotalItems = filtered.length;
                         const start = (hycreatorCurrentPage - 1) * 40;
                         hycreatorCatalogItems = filtered.slice(start, start + 40);
