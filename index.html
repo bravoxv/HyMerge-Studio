@@ -5,9 +5,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>HyMerge Studio — Hytale Asset & Diff Explorer</title>
-    
+    <link rel="icon" type="image/png" href="assets/logo.png">
     <meta name="description"
-        content="HyMerge Studio: explorador profesional de assets, modelos 3D, prefabs y texturas de Hytale con vista en árbol jerárquico y comparador de archivos.">
+        content="HyCreator Studio: explorador profesional de assets, modelos 3D, prefabs y texturas de Hytale con vista en árbol jerárquico y comparador de archivos.">
 
     <!-- Fuentes Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -17,8 +17,8 @@
         rel="stylesheet">
 
     <!-- Lucide Icons -->
-    <script src="https://unpkg.com/lucide@1.72.0/dist/umd/lucide.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="assets/three.min.js"></script>
 
     <style>
 /* ==========================================================================
@@ -103,7 +103,7 @@ body {
 }
 
 /* --------------------------------------------------------------------------
-   HEADER PRINCIPAL — HyMerge Studio (58px premium)
+   HEADER PRINCIPAL — HyCreator Studio (58px premium)
    -------------------------------------------------------------------------- */
 .app-header {
     height: 58px;
@@ -2332,108 +2332,6 @@ body {
     border: 1px solid rgba(6, 182, 212, 0.35);
 }
 
-.tex-list-group {
-    position: relative;
-    display: flex;
-    align-items: center;
-    gap: 4px;
-}
-
-.tex-list-group.hidden { display: none !important; }
-
-.btn-vp-tool.btn-tex-list {
-    width: auto;
-    padding: 0 8px;
-    gap: 5px;
-    font-size: 0.72rem;
-    font-weight: 700;
-    font-family: inherit;
-}
-
-.tex-list-panel {
-    position: absolute;
-    top: calc(100% + 12px);
-    right: 0;
-    width: 270px;
-    max-height: 360px;
-    overflow-y: auto;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    padding: 6px;
-    background: rgba(10, 15, 28, 0.97);
-    border: 1px solid rgba(6, 182, 212, 0.35);
-    border-radius: 10px;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
-    z-index: 50;
-}
-
-.tex-list-panel.hidden { display: none !important; }
-
-.tex-list-title {
-    font-size: 0.66rem;
-    font-weight: 800;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    color: #64748b;
-    padding: 2px 4px 4px;
-}
-
-.tex-item {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    width: 100%;
-    padding: 5px;
-    border-radius: 7px;
-    border: 1px solid transparent;
-    background: transparent;
-    color: #cbd5e1;
-    cursor: pointer;
-    text-align: left;
-    font-family: inherit;
-}
-
-.tex-item:hover { background: rgba(255, 255, 255, 0.06); }
-
-.tex-item.active {
-    background: rgba(6, 182, 212, 0.18);
-    border-color: rgba(6, 182, 212, 0.45);
-    color: #ffffff;
-}
-
-.tex-thumb {
-    width: 44px;
-    height: 44px;
-    flex: none;
-    border-radius: 5px;
-    object-fit: contain;
-    image-rendering: pixelated;
-    background-color: #0b1220;
-    background-image: linear-gradient(45deg, #172033 25%, transparent 25%, transparent 75%, #172033 75%),
-                      linear-gradient(45deg, #172033 25%, transparent 25%, transparent 75%, #172033 75%);
-    background-size: 10px 10px;
-    background-position: 0 0, 5px 5px;
-}
-
-.tex-meta { display: flex; flex-direction: column; min-width: 0; }
-
-.tex-name {
-    font-size: 0.74rem;
-    font-weight: 700;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.tex-folder {
-    font-size: 0.62rem;
-    opacity: 0.55;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
 .anim-control-group {
     display: flex;
     align-items: center;
@@ -3071,7 +2969,7 @@ body {
     gap: 14px;
     margin: 12px 18px 10px 18px;
     align-items: stretch;
-    max-height: 460px;
+    max-height: 540px;
     opacity: 1;
     transform: translateY(0);
     overflow: hidden;
@@ -3258,6 +3156,79 @@ body {
     white-space: nowrap;
 }
 
+.github-account-status {
+    font-size: 0.68rem;
+    color: #38bdf8;
+    background: rgba(56, 189, 248, 0.12);
+    border: 1px solid rgba(56, 189, 248, 0.25);
+    padding: 2px 8px;
+    border-radius: 999px;
+}
+
+.github-account-row {
+    align-items: flex-end;
+}
+
+.github-load-btn {
+    height: 34px;
+    padding: 0 12px;
+    white-space: nowrap;
+    font-size: 0.76rem;
+}
+
+.github-selectors-grid,
+.github-urls-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+}
+
+.github-selectors-grid.hidden {
+    display: none;
+}
+
+.github-side-selector {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+
+.github-side-selector label {
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: #94a3b8;
+}
+
+.github-select-pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+}
+
+.github-select-input {
+    width: 100%;
+    min-width: 0;
+    padding: 6px 8px;
+    font-size: 0.74rem;
+    color: #e2e8f0;
+    background: rgba(2, 6, 23, 0.9);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 8px;
+    outline: none;
+}
+
+.github-select-input:focus {
+    border-color: #22d3ee;
+}
+
+@media (max-width: 760px) {
+    .github-selectors-grid,
+    .github-urls-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
 /* Badge de bloque seleccionado en Visor 3D */
 .selected-block-badge {
     display: inline-flex;
@@ -3346,40 +3317,6 @@ body {
     background: linear-gradient(180deg, rgba(56, 189, 248, 0.75), rgba(139, 92, 246, 0.8));
 }
 
-/* Barra URL GitHub en Visor 3D */
-.models3d-gh-bar {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    background: rgba(2, 6, 23, 0.75);
-    border: 1px solid rgba(56, 189, 248, 0.3);
-    border-radius: 9px;
-    padding: 4px 6px 4px 10px;
-}
-.models3d-gh-input {
-    width: 240px;
-    max-width: 26vw;
-    background: transparent;
-    border: none;
-    color: #e2e8f0;
-    font-family: 'Fira Code', monospace;
-    font-size: 0.74rem;
-    outline: none;
-}
-.models3d-gh-input::placeholder {
-    color: #64748b;
-}
-
-
-/* Ajustes Web / GitHub-only */
-.compare-sources-split {
-    grid-template-columns: 1fr !important;
-}
-.models3d-gh-input {
-    width: 310px;
-    max-width: 36vw;
-}
-
 </style>
 </head>
 
@@ -3389,7 +3326,9 @@ body {
         <header class="app-header">
             <div class="brand-section">
                 <div class="logo-wrapper">
-                    <div id="svg-logo-fallback" class="svg-logo" style="display:flex;">
+                    <img src="assets/logo.png" alt="HyMerge Studio Logo" class="brand-logo"
+                        onerror="this.src='assets/hycreator_logo.svg'; this.onerror=function(){this.style.display='none'; document.getElementById('svg-logo-fallback').style.display='flex';};">
+                    <div id="svg-logo-fallback" class="svg-logo" style="display:none;">
                         <i data-lucide="box" class="brand-icon"></i>
                     </div>
                 </div>
@@ -3401,9 +3340,9 @@ body {
 
             <!-- Selector de Modo Central: Carpetas vs Archivos -->
             <div class="mode-toggle-group">
-                <button id="mode-folders-btn" class="btn-mode active" title="Comparar Repositorios / Ramas / Carpetas de GitHub">
-                    <i data-lucide="github"></i>
-                    <span>GitHub</span>
+                <button id="mode-folders-btn" class="btn-mode active" title="Comparar Carpetas (Vista Principal)">
+                    <i data-lucide="folder-tree"></i>
+                    <span>Carpetas</span>
                 </button>
                 <button id="mode-files-btn" class="btn-mode" title="Comparar Archivos Individuales">
                     <i data-lucide="file-code-2"></i>
@@ -3432,11 +3371,11 @@ body {
                         <div id="menu-dropdown-original" class="custom-dropdown-menu hidden">
                             <button class="dropdown-item" id="opt-open-original-default">
                                 <i data-lucide="external-link" class="icon-cyan"></i>
-                                <span>Abrir en GitHub (nueva pestaña)</span>
+                                <span>Abrir con programa predeterminado</span>
                             </button>
                             <button class="dropdown-item" id="opt-open-original-explorer">
                                 <i data-lucide="folder-search" class="icon-cyan"></i>
-                                <span>Copiar enlace de GitHub</span>
+                                <span>Mostrar en el Explorador</span>
                             </button>
                             <button class="dropdown-item" id="opt-open-original-dialog">
                                 <i data-lucide="folder-input" class="icon-cyan"></i>
@@ -3458,11 +3397,11 @@ body {
                         <div id="menu-dropdown-modified" class="custom-dropdown-menu hidden">
                             <button class="dropdown-item" id="opt-open-modified-default">
                                 <i data-lucide="external-link" class="icon-violet"></i>
-                                <span>Abrir en GitHub (nueva pestaña)</span>
+                                <span>Abrir con programa predeterminado</span>
                             </button>
                             <button class="dropdown-item" id="opt-open-modified-explorer">
                                 <i data-lucide="folder-search" class="icon-violet"></i>
-                                <span>Copiar enlace de GitHub</span>
+                                <span>Mostrar en el Explorador</span>
                             </button>
                             <button class="dropdown-item" id="opt-open-modified-dialog">
                                 <i data-lucide="folder-output" class="icon-violet"></i>
@@ -3489,26 +3428,127 @@ body {
         <!-- VISTA 1: COMPARACIÓN DE CARPETAS (VISTA PRINCIPAL Y PREDETERMINADA) -->
         <main id="folders-viewport" class="folder-viewport">
             <div class="compare-sources-split">
-                <!-- Panel Único: Comparar desde 2 links de GitHub -->
+                <!-- Izquierda: Comparar Carpetas Locales -->
+                <div class="folder-selection-card">
+                    <div class="local-panel-header">
+                        <span class="local-panel-badge">
+                            <i data-lucide="folder" style="width:13px;height:13px;"></i>
+                            CARPETAS LOCALES
+                        </span>
+                        <button class="folder-swap-connector" id="btn-swap-folders-mini" title="Intercambiar Carpeta Original y Modificada">
+                            <i data-lucide="arrow-up-down"></i>
+                            <span>Intercambiar</span>
+                        </button>
+                    </div>
+
+                    <!-- Original -->
+                    <div class="folder-box folder-box-orig" id="box-folder-left">
+                        <div class="folder-box-badge badge-orig">
+                            <span class="badge-dot dot-cyan"></span>
+                            ORIGINAL (BASE)
+                        </div>
+                        <div class="folder-box-body">
+                            <div class="folder-avatar avatar-cyan">
+                                <i data-lucide="folder" class="icon-cyan"></i>
+                            </div>
+                            <div class="folder-box-info">
+                                <div id="folder-left-name" class="folder-title" title="Haz clic en Examinar para seleccionar">(Sin carpeta seleccionada)</div>
+                                <div id="folder-left-path" class="folder-subtitle" title="Ruta completa">Haz clic en Examinar para seleccionar ruta...</div>
+                            </div>
+                            <button id="btn-select-left-folder" class="btn btn-browse" title="Seleccionar carpeta original">
+                                <i data-lucide="folder-open"></i>
+                                <span>Examinar...</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Modificado -->
+                    <div class="folder-box folder-box-mod" id="box-folder-right">
+                        <div class="folder-box-badge badge-mod">
+                            <span class="badge-dot dot-violet"></span>
+                            MODIFICADO (NUEVO)
+                        </div>
+                        <div class="folder-box-body">
+                            <div class="folder-avatar avatar-violet">
+                                <i data-lucide="folder-git-2" class="icon-violet"></i>
+                            </div>
+                            <div class="folder-box-info">
+                                <div id="folder-right-name" class="folder-title" title="Haz clic en Examinar para seleccionar">(Sin carpeta seleccionada)</div>
+                                <div id="folder-right-path" class="folder-subtitle" title="Ruta completa">Haz clic en Examinar para seleccionar ruta...</div>
+                            </div>
+                            <button id="btn-select-right-folder" class="btn btn-browse" title="Seleccionar carpeta modificada">
+                                <i data-lucide="folder-open"></i>
+                                <span>Examinar...</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Botón Principal de Comparación Local -->
+                    <div class="folder-action-wrapper">
+                        <button id="btn-analyze-folders" class="btn btn-compare-main" title="Iniciar análisis de comparación entre las dos carpetas">
+                            <i data-lucide="git-compare"></i>
+                            <span id="label-analyze-btn">Comparar Carpetas</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Derecha: Comparar desde GitHub (por Cuenta o Links) -->
                 <div id="github-compare-panel" class="github-compare-panel">
                     <div class="github-panel-header">
                         <span class="github-panel-badge">
                             <i data-lucide="github" style="width:13px;height:13px;"></i>
-                            GITHUB (SIN DESCARGAR)
+                            GITHUB (CUENTA SIN TOKEN O LINKS)
                         </span>
+                        <span id="gh-account-status" class="github-account-status">Público sin token</span>
                     </div>
-                    <div class="github-input-group">
-                        <label for="gh-left-url">Link Original (Commit / Rama / Carpeta):</label>
-                        <input id="gh-left-url" type="text" class="github-url-input" placeholder="Enlace">
+                    <div class="github-compare-row github-account-row">
+                        <div class="github-input-group">
+                            <label for="gh-account-input">Cuenta GitHub (usuario / org):</label>
+                            <input id="gh-account-input" type="text" class="github-url-input" placeholder="Ej: bravoxv">
+                        </div>
+                        <button id="btn-load-gh-repos" class="btn btn-browse github-load-btn" title="Cargar repositorios públicos de la cuenta (sin token necesario)">
+                            <i data-lucide="folder-git-2"></i>
+                            <span>Cargar Repos</span>
+                        </button>
                     </div>
-                    <div class="github-input-group">
-                        <label for="gh-right-url">Link Modificado (Commit / Rama / Carpeta):</label>
-                        <input id="gh-right-url" type="text" class="github-url-input" placeholder="Enlace">
+                    <div id="gh-account-selectors" class="github-selectors-grid hidden">
+                        <div class="github-side-selector">
+                            <label>Original (Repo / Rama o Commit):</label>
+                            <div class="github-select-pair">
+                                <select id="gh-left-repo" class="github-select-input" title="Repositorio Original">
+                                    <option value="">-- Repo --</option>
+                                </select>
+                                <select id="gh-left-ref" class="github-select-input" title="Rama o Commit Original">
+                                    <option value="">-- Rama / Commit --</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="github-side-selector">
+                            <label>Modificado (Repo / Rama o Commit):</label>
+                            <div class="github-select-pair">
+                                <select id="gh-right-repo" class="github-select-input" title="Repositorio Modificado">
+                                    <option value="">-- Repo --</option>
+                                </select>
+                                <select id="gh-right-ref" class="github-select-input" title="Rama o Commit Modificado">
+                                    <option value="">-- Rama / Commit --</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="github-urls-grid">
+                        <div class="github-input-group">
+                            <label for="gh-left-url">Link Original (Commit / Rama / Carpeta):</label>
+                            <input id="gh-left-url" type="text" class="github-url-input" placeholder="https://github.com/cuenta/repo/tree/main">
+                        </div>
+                        <div class="github-input-group">
+                            <label for="gh-right-url">Link Modificado (Commit / Rama / Carpeta):</label>
+                            <input id="gh-right-url" type="text" class="github-url-input" placeholder="https://github.com/cuenta/repo/tree/rama">
+                        </div>
                     </div>
                     <div class="github-compare-row github-bottom-row">
                         <div class="github-input-group github-token-group">
-                            <label for="gh-token-input">Token GitHub (repos privados):</label>
-                            <input id="gh-token-input" type="password" class="github-url-input" placeholder="ghp_... / github_pat_...">
+                            <label for="gh-token-input">Token GitHub (opcional, solo repos privados):</label>
+                            <input id="gh-token-input" type="password" class="github-url-input" placeholder="Opcional (ghp_... / github_pat_...)">
                         </div>
                         <button id="btn-compare-github" class="btn btn-compare-main github-compare-btn" title="Comparar los dos links directamente desde GitHub">
                             <i data-lucide="git-compare"></i>
@@ -3606,7 +3646,7 @@ body {
                                         <i data-lucide="folder-search" class="empty-state-icon"></i>
                                     </div>
                                     <h3>Sin comparación activa</h3>
-                                    <p>Pega dos enlaces de GitHub (Original y Modificado) y presiona <strong>Comparar GitHub</strong>.</p>
+                                    <p>Selecciona la Carpeta Original y Carpeta Modificada, luego presiona <strong>Comparar Carpetas</strong>.</p>
                                 </div>
                             </td>
                         </tr>
@@ -3738,17 +3778,8 @@ body {
 
                 <!-- Selector de Fuente de Datos -->
                 <div class="models3d-header-right">
-                    <div class="models3d-gh-bar">
-                        <i data-lucide="github" style="width:14px;height:14px;color:#38bdf8;flex-shrink:0;"></i>
-                        <input id="models3d-gh-url" type="text" class="models3d-gh-input" placeholder="URL repo/carpeta GitHub (prefabs/modelos)...">
-                        <button id="btn-3d-load-gh" class="btn btn-sm btn-compare-main" style="padding:5px 12px;font-size:0.76rem;" title="Cargar lista de Prefabs y Modelos 3D desde GitHub">
-                            <i data-lucide="cloud-download" style="width:13px;height:13px;"></i>
-                            <span>Cargar</span>
-                        </button>
-                    </div>
-
                     <!-- Selector de Versión Vanilla (Release vs Pre-release de HyCreator) -->
-                    <div class="models3d-channel-picker hidden" id="models3d-channel-picker">
+                    <div class="models3d-channel-picker" id="models3d-channel-picker">
                         <span class="picker-label">Versión:</span>
                         <button id="btn-channel-release" class="btn-channel active" data-channel="release" title="Hytale Vanilla Release (0.7.5)">
                             <span class="channel-dot dot-release"></span>
@@ -3767,7 +3798,7 @@ body {
                         <span>Abrir 3D...</span>
                     </button>
 
-                    <div class="models3d-source-toggle hidden">
+                    <div class="models3d-source-toggle">
                         <button id="btn-source-hycreator" class="btn-source active" title="Catálogo de Assets.zip oficial de Hytale">
                             <i data-lucide="sparkles" class="icon-cyan"></i>
                             <span>Catálogo</span>
@@ -3872,20 +3903,6 @@ body {
                                 </button>
                             </div>
 
-                            <!-- Lista de texturas ligadas al .blockymodel -->
-                            <div id="models3d-texture-controls" class="tex-list-group hidden">
-                                <div class="divider-v-mini"></div>
-                                <button id="btn-texture-list" class="btn-vp-tool btn-tex-list" title="Lista de texturas ligadas a este modelo">
-                                    <i data-lucide="images" class="icon-cyan"></i>
-                                    <span id="label-texture-count">0</span>
-                                </button>
-                                <div id="texture-list-panel" class="tex-list-panel hidden"></div>
-                            </div>
-                            <!-- Capas: alternar cómo se acumulan los offsets entre huesos -->
-                            <button id="btn-3d-pivot-mode" class="btn-vp-tool hidden" title="Capa: huesos hijos relativos al pivote (clic para alternar)">
-                                <i data-lucide="link"></i>
-                            </button>
-
                             <div class="divider-v-mini"></div>
                             <button id="btn-3d-copy-image" class="btn-vp-tool btn-vp-capture" title="Copiar captura 3D SIN FONDO al portapapeles (PNG transparente)">
                                 <i data-lucide="camera" class="icon-cyan"></i>
@@ -3930,7 +3947,6 @@ body {
                             <span>🖱️ Clic Izq: Rotar / Seleccionar Bloque</span>
                             <span>🔍 Rueda: Zoom</span>
                             <span>🖱️ Clic Der / Shift: Desplazar</span>
-                            <span>⌨️ Flechas: Mover cámara</span>
                         </div>
                         <div class="bg-selector">
                             <span class="bg-label">Fondo:</span>
@@ -4108,10 +4124,10 @@ body {
         <footer class="app-footer">
             <div class="footer-status">
                 <span class="status-indicator ready" id="status-dot"></span>
-                <span id="footer-message">Listo para comparar enlaces de GitHub y archivos.</span>
+                <span id="footer-message">Listo para comparar carpetas y archivos.</span>
             </div>
             <div class="footer-info">
-                <span id="footer-mode-label">Modo: Comparador GitHub</span>
+                <span id="footer-mode-label">Modo: Estructura de Carpetas</span>
                 <span class="dot">•</span>
                 <span id="footer-stats-summary">Codificación: UTF-8 / Binario</span>
             </div>
@@ -4163,7 +4179,7 @@ body {
         <button class="menu-item" id="ctx-show-explorer">
             <i data-lucide="folder-search" class="menu-icon icon-emerald"></i>
             <div class="menu-text">
-                <span class="menu-label">Copiar enlace de GitHub</span>
+                <span class="menu-label">Mostrar en el Explorador</span>
                 <span class="menu-sub">Ver ubicación en disco</span>
             </div>
         </button>
@@ -4218,91 +4234,6 @@ body {
 document.addEventListener('DOMContentLoaded', () => {
     if (window.lucide) lucide.createIcons();
     const isElectron = window.electronAPI !== undefined;
-
-    async function compareGithubWeb({ leftUrl, rightUrl, token }) {
-        const leftParsed = parseGithubUrlWeb(leftUrl);
-        const rightParsed = parseGithubUrlWeb(rightUrl);
-
-        footerMessage.textContent = `Consultando árbol de GitHub (${leftParsed.owner}/${leftParsed.repo} @ ${leftParsed.ref.slice(0, 7)})...`;
-
-        const [leftMap, rightMap] = await Promise.all([
-            fetchGithubTreeMapWeb(leftParsed, token),
-            fetchGithubTreeMapWeb(rightParsed, token)
-        ]);
-
-        const resultMap = new Map();
-
-        for (const [rel, f] of leftMap.entries()) {
-            const name = rel.split('/').pop() || rel;
-            const isImg = isImage(name);
-            const isVid = isVideo(name);
-            const ext = getExt(name) ? ('.' + getExt(name)) : '';
-            const rawUrl = `https://raw.githubusercontent.com/${leftParsed.owner}/${leftParsed.repo}/${leftParsed.ref}/${f.path}`;
-            const webUrl = `https://github.com/${leftParsed.owner}/${leftParsed.repo}/blob/${leftParsed.ref}/${f.path}`;
-            resultMap.set(rel, {
-                relativePath: rel,
-                name,
-                ext,
-                isImage: isImg,
-                isVideo: isVid,
-                isMedia: isImg || isVid,
-                isGithub: true,
-                inLeft: true,
-                leftPath: webUrl,
-                leftUrl: (isImg || isVid) ? rawUrl : null,
-                leftGithub: { owner: leftParsed.owner, repo: leftParsed.repo, sha: f.sha, path: f.path, ref: leftParsed.ref },
-                leftSize: f.size,
-                inRight: false,
-                rightPath: null,
-                rightUrl: null,
-                rightGithub: null,
-                rightSize: null,
-                status: 'left-only'
-            });
-        }
-
-        for (const [rel, f] of rightMap.entries()) {
-            const name = rel.split('/').pop() || rel;
-            const isImg = isImage(name);
-            const isVid = isVideo(name);
-            const ext = getExt(name) ? ('.' + getExt(name)) : '';
-            const rawUrl = `https://raw.githubusercontent.com/${rightParsed.owner}/${rightParsed.repo}/${rightParsed.ref}/${f.path}`;
-            const webUrl = `https://github.com/${rightParsed.owner}/${rightParsed.repo}/blob/${rightParsed.ref}/${f.path}`;
-            if (resultMap.has(rel)) {
-                const item = resultMap.get(rel);
-                item.inRight = true;
-                item.rightPath = webUrl;
-                item.rightUrl = (isImg || isVid) ? rawUrl : null;
-                item.rightGithub = { owner: rightParsed.owner, repo: rightParsed.repo, sha: f.sha, path: f.path, ref: rightParsed.ref };
-                item.rightSize = f.size;
-                item.status = (item.leftGithub.sha === f.sha) ? 'identical' : 'modified';
-            } else {
-                resultMap.set(rel, {
-                    relativePath: rel,
-                    name,
-                    ext,
-                    isImage: isImg,
-                    isVideo: isVid,
-                    isMedia: isImg || isVid,
-                    isGithub: true,
-                    inLeft: false,
-                    leftPath: null,
-                    leftUrl: null,
-                    leftGithub: null,
-                    leftSize: null,
-                    inRight: true,
-                    rightPath: webUrl,
-                    rightUrl: (isImg || isVid) ? rawUrl : null,
-                    rightGithub: { owner: rightParsed.owner, repo: rightParsed.repo, sha: f.sha, path: f.path, ref: rightParsed.ref },
-                    rightSize: f.size,
-                    status: 'right-only'
-                });
-            }
-        }
-
-        return Array.from(resultMap.values()).sort((a, b) => a.relativePath.localeCompare(b.relativePath));
-    }
-
 
     // --- REFERENCIAS AL DOM ---
     const modeFilesBtn = document.getElementById('mode-files-btn');
@@ -4544,7 +4475,7 @@ document.addEventListener('DOMContentLoaded', () => {
         } else {
             modeFoldersBtn.classList.add('active');
             foldersViewport.classList.remove('hidden');
-            footerModeLabel.textContent = 'Modo: Comparador GitHub';
+            footerModeLabel.textContent = 'Modo: Estructura de Carpetas';
             checkAnalyzeButtonState();
             updateToolbarButtonsState();
         }
@@ -4589,12 +4520,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
             }
         } else {
-            alert('Para examinar carpetas reales del sistema, usa la versión de escritorio de HyMerge Studio.');
+            alert('Para examinar carpetas reales del sistema, ejecuta la aplicación WinMerge Modern.');
         }
     }
 
     function checkAnalyzeButtonState() {
-        if (!btnAnalyzeFolders) return;
         if (leftFolderPath && rightFolderPath) {
             btnAnalyzeFolders.classList.add('btn-analyze-ready');
             btnAnalyzeFolders.title = '¡2 Carpetas listas! Haz clic para iniciar la comparación.';
@@ -4614,8 +4544,8 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!rightFolderPath) return;
         }
 
-        if (btnAnalyzeFolders) btnAnalyzeFolders.disabled = true;
-        if (btnAnalyzeFolders) btnAnalyzeFolders.innerHTML = `<i data-lucide="loader" class="spin"></i> <span>Comparando...</span>`;
+        btnAnalyzeFolders.disabled = true;
+        btnAnalyzeFolders.innerHTML = `<i data-lucide="loader" class="spin"></i> <span>Comparando...</span>`;
         if (window.lucide) lucide.createIcons();
 
         if (statusDot) statusDot.className = 'status-indicator busy';
@@ -4650,10 +4580,8 @@ document.addEventListener('DOMContentLoaded', () => {
             footerMessage.textContent = 'Error al comparar carpetas.';
         } finally {
             if (unlisten) unlisten();
-            if (btnAnalyzeFolders) {
-                btnAnalyzeFolders.disabled = false;
-                btnAnalyzeFolders.innerHTML = `<i data-lucide="git-compare"></i> <span>Comparar Carpetas</span>`;
-            }
+            btnAnalyzeFolders.disabled = false;
+            btnAnalyzeFolders.innerHTML = `<i data-lucide="git-compare"></i> <span>Comparar Carpetas</span>`;
             if (window.lucide) lucide.createIcons();
             if (statusDot) statusDot.className = 'status-indicator ready';
         }
@@ -4941,7 +4869,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function applyFilterAndRender() {
         if (!folderItemsList || folderItemsList.length === 0) {
-            renderEmptyState('Sin comparación activa', 'Pega dos enlaces de GitHub (Original y Modificado) y presiona Comparar GitHub.');
+            renderEmptyState('Sin comparación activa', 'Selecciona la Carpeta Original y Carpeta Modificada, luego presiona Comparar Carpetas.');
             return;
         }
 
@@ -5455,94 +5383,8 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!item) return;
         selectedFolderItem = item;
 
-        const ghToken = (document.getElementById('gh-token-input')?.value || sessionStorage.getItem('hycreator_gh_token') || '').trim();
-        const lowerRel = (item.relativePath || item.name || '').toLowerCase();
-
-        // Doble clic en un archivo .blockymodel / .bbmodel / .model → abrir directo en el Visor 3D
-        if (lowerRel.endsWith('.blockymodel') || lowerRel.endsWith('.bbmodel') || lowerRel.endsWith('.model')) {
-            switchAppMode('models3d');
-            const ghInfo = item.rightGithub || item.leftGithub;
-            const fileName = item.name || (item.relativePath || '').split('/').pop() || 'modelo.blockymodel';
-            const fileSize = item.rightSize || item.leftSize || 0;
-            const modelItem = {
-                rel: item.relativePath || fileName,
-                name: fileName,
-                kind: 'blockymodel',
-                sha: ghInfo ? ghInfo.sha : null,
-                size: fileSize,
-                fullPath: ghInfo ? ghInfo.path : (item.rightPath || item.leftPath),
-                isGithub3d: !!(item.isGithub && ghInfo)
-            };
-            try {
-                if (item.isGithub && ghInfo) {
-                    footerMessage.textContent = `Abriendo modelo 3D desde GitHub: ${modelItem.rel}...`;
-                    if (gh3dParsedRepo && gh3dRepoMap.size > 0 &&
-                        gh3dParsedRepo.owner === ghInfo.owner &&
-                        gh3dParsedRepo.repo === ghInfo.repo &&
-                        gh3dParsedRepo.ref === ghInfo.ref) {
-                        await selectItem(modelItem);
-                        return;
-                    }
-                    const readFn = (isElectron && window.electronAPI.readGithubBlob)
-                        ? window.electronAPI.readGithubBlob
-                        : readGithubBlobWeb;
-                    const blob = await readFn({ ...ghInfo, name: fileName, token: ghToken });
-                    if (blob && blob.content) {
-                        let textureDataUrl = null;
-                        let texturePath = null;
-                        if (!ghToken && ghInfo.path) {
-                            const basePath = ghInfo.path.replace(/\.[^/.]+$/, '');
-                            const stemPath = basePath.replace(/(_left|_right|_l|_r|_noneck|_noshoulderpads|_noshoulders|_cutlery|_layered|_single|_alt|_v\d+|_\d+)$/i, '');
-                            const bases = Array.from(new Set([basePath, stemPath, stemPath.replace(/s$/i, '')].filter(Boolean)));
-                            const cands = [];
-                            for (const b of bases) {
-                                cands.push(`${b}_Texture.png`, `${b}.png`, `${b}_texture.png`, `${b}_Greyscale.png`);
-                            }
-                            for (const c of cands) {
-                                const rawUrl = `https://raw.githubusercontent.com/${ghInfo.owner}/${ghInfo.repo}/${ghInfo.ref}/${c}`;
-                                try {
-                                    const head = await fetch(rawUrl, { method: 'HEAD' });
-                                    if (head.ok) {
-                                        textureDataUrl = rawUrl;
-                                        texturePath = c;
-                                        break;
-                                    }
-                                } catch (_) {}
-                            }
-                        }
-                        hycreatorSelectedItem = modelItem;
-                        hycreatorCurrentModelJson = blob.content;
-                        document.getElementById('det-name').textContent = fileName;
-                        document.getElementById('det-path').textContent = ghInfo.path || modelItem.rel;
-                        document.getElementById('det-format').textContent = `blockymodel (${fileName})`;
-                        document.getElementById('det-size').textContent = formatBytes(fileSize || blob.content.length);
-                        const btnJson = document.getElementById('btn-view-json');
-                        if (btnJson) btnJson.disabled = false;
-                        const labelEl = document.getElementById('viewport-model-label');
-                        if (labelEl) labelEl.textContent = fileName;
-                        renderResolvedModelInThreeScene({
-                            kind: 'blockymodel',
-                            rel_path: modelItem.rel,
-                            referencedModelRel: ghInfo.path || modelItem.rel,
-                            modelContent: blob.content,
-                            content: blob.content,
-                            size_bytes: fileSize || blob.content.length,
-                            textureDataUrl,
-                            texturePath,
-                            availableTextures: textureDataUrl ? [{ name: texturePath.split('/').pop(), path: texturePath, dataUrl: textureDataUrl }] : [],
-                            attachments: [],
-                            animations: []
-                        }, modelItem);
-                        footerMessage.textContent = `Modelo 3D abierto: ${modelItem.rel}`;
-                        return;
-                    }
-                }
-            } catch (err) {
-                console.warn('[3D Open from Compare]', err);
-            }
-        }
-
         const isMediaItem = item.isMedia || item.isImage || isImage(item.relativePath);
+        const ghToken = (document.getElementById('gh-token-input')?.value || localStorage.getItem('hycreator_gh_token') || '').trim();
 
         if (isMediaItem) {
             let leftUrl = null;
@@ -5550,8 +5392,8 @@ document.addEventListener('DOMContentLoaded', () => {
             if (item.isGithub) {
                 footerMessage.textContent = `Descargando imagen desde GitHub: ${item.relativePath}...`;
                 const [resL, resR] = await Promise.all([
-                    item.leftGithub ? ((isElectron && window.electronAPI.readGithubBlob) ? window.electronAPI.readGithubBlob({ ...item.leftGithub, name: item.name, token: ghToken }) : readGithubBlobWeb({ ...item.leftGithub, name: item.name, token: ghToken })) : Promise.resolve(null),
-                    item.rightGithub ? ((isElectron && window.electronAPI.readGithubBlob) ? window.electronAPI.readGithubBlob({ ...item.rightGithub, name: item.name, token: ghToken }) : readGithubBlobWeb({ ...item.rightGithub, name: item.name, token: ghToken })) : Promise.resolve(null)
+                    item.leftGithub ? readGithubBlobUnified({ ...item.leftGithub, name: item.name, token: ghToken }) : Promise.resolve(null),
+                    item.rightGithub ? readGithubBlobUnified({ ...item.rightGithub, name: item.name, token: ghToken }) : Promise.resolve(null)
                 ]);
                 leftUrl = resL?.dataUrl || null;
                 rightUrl = resR?.dataUrl || null;
@@ -5577,8 +5419,8 @@ document.addEventListener('DOMContentLoaded', () => {
             if (item.isGithub) {
                 footerMessage.textContent = `Descargando archivo desde GitHub: ${item.relativePath}...`;
                 const [resL, resR] = await Promise.all([
-                    item.leftGithub ? ((isElectron && window.electronAPI.readGithubBlob) ? window.electronAPI.readGithubBlob({ ...item.leftGithub, name: item.name, token: ghToken }) : readGithubBlobWeb({ ...item.leftGithub, name: item.name, token: ghToken })) : Promise.resolve({ content: '' }),
-                    item.rightGithub ? ((isElectron && window.electronAPI.readGithubBlob) ? window.electronAPI.readGithubBlob({ ...item.rightGithub, name: item.name, token: ghToken }) : readGithubBlobWeb({ ...item.rightGithub, name: item.name, token: ghToken })) : Promise.resolve({ content: '' })
+                    item.leftGithub ? readGithubBlobUnified({ ...item.leftGithub, name: item.name, token: ghToken }) : Promise.resolve({ content: '' }),
+                    item.rightGithub ? readGithubBlobUnified({ ...item.rightGithub, name: item.name, token: ghToken }) : Promise.resolve({ content: '' })
                 ]);
                 if (resL?.error || resR?.error) {
                     alert(`Error leyendo archivo de GitHub: ${resL?.error || resR?.error}`);
@@ -5670,7 +5512,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     alert(`No se pudo abrir el archivo original: ${pathTarget}`);
                 }
             } else {
-                if (/^https?:\/\//i.test(pathTarget)) window.open(pathTarget, '_blank', 'noopener');
+                alert(`Se abriría el archivo Original: ${pathTarget}`);
             }
         } else {
             openFileForSide('left');
@@ -5691,7 +5533,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     alert(`No se pudo abrir el archivo modificado: ${pathTarget}`);
                 }
             } else {
-                if (/^https?:\/\//i.test(pathTarget)) window.open(pathTarget, '_blank', 'noopener');
+                alert(`Se abriría el archivo Modificado: ${pathTarget}`);
             }
         } else {
             openFileForSide('right');
@@ -5730,7 +5572,7 @@ document.addEventListener('DOMContentLoaded', () => {
             await window.electronAPI.showInFolder(pathTarget);
             footerMessage.textContent = `Mostrando archivo Original en el Explorador: ${pathTarget}`;
         } else {
-            if (pathTarget && /^https?:\/\//i.test(pathTarget) && navigator.clipboard) { navigator.clipboard.writeText(pathTarget); footerMessage.textContent = 'Enlace Original copiado al portapapeles.'; } else { alert('No hay un archivo Original seleccionado.'); }
+            alert('No hay un archivo Original seleccionado para mostrar.');
         }
     });
     optOpenOriginalDialog.addEventListener('click', () => {
@@ -5746,7 +5588,7 @@ document.addEventListener('DOMContentLoaded', () => {
             await window.electronAPI.showInFolder(pathTarget);
             footerMessage.textContent = `Mostrando archivo Modificado en el Explorador: ${pathTarget}`;
         } else {
-            if (pathTarget && /^https?:\/\//i.test(pathTarget) && navigator.clipboard) { navigator.clipboard.writeText(pathTarget); footerMessage.textContent = 'Enlace Modificado copiado al portapapeles.'; } else { alert('No hay un archivo Modificado seleccionado.'); }
+            alert('No hay un archivo Modificado seleccionado para mostrar.');
         }
     });
     optOpenModifiedDialog.addEventListener('click', () => {
@@ -5759,7 +5601,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (isElectron) {
             const res = await window.electronAPI.openDialog({
                 mode: 'file',
-                title: `HyMerge Studio - Abrir Archivo para Panel ${side === 'left' ? 'Original (Izquierdo)' : 'Modificado (Derecho)'}`
+                title: `WinMerge Modern - Abrir Archivo para Panel ${side === 'left' ? 'Original (Izquierdo)' : 'Modificado (Derecho)'}`
             });
             if (res && !res.error) {
                 if (res.isMedia) {
@@ -6302,22 +6144,518 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // --- ACCIONES DE COMPARACION UNIFICADA ---
-    if (btnAnalyzeFolders) btnAnalyzeFolders.addEventListener('click', triggerFoldersComparison);
+    btnAnalyzeFolders.addEventListener('click', triggerFoldersComparison);
 
+    const btnToggleGithub = document.getElementById('btn-toggle-github-compare');
     const githubComparePanel = document.getElementById('github-compare-panel');
+    const ghAccountInput = document.getElementById('gh-account-input');
+    const btnLoadGhRepos = document.getElementById('btn-load-gh-repos');
+    const ghAccountStatus = document.getElementById('gh-account-status');
+    const ghAccountSelectors = document.getElementById('gh-account-selectors');
+    const ghLeftRepoSelect = document.getElementById('gh-left-repo');
+    const ghLeftRefSelect = document.getElementById('gh-left-ref');
+    const ghRightRepoSelect = document.getElementById('gh-right-repo');
+    const ghRightRefSelect = document.getElementById('gh-right-ref');
     const ghLeftUrlInput = document.getElementById('gh-left-url');
     const ghRightUrlInput = document.getElementById('gh-right-url');
     const ghTokenInput = document.getElementById('gh-token-input');
     const btnCompareGithub = document.getElementById('btn-compare-github');
 
-    try { localStorage.removeItem('hycreator_gh_token'); } catch (_) {}
+    // --- Helpers Web / Electron para GitHub (token opcional) ---
+    async function githubApiGetWeb(apiPath, token) {
+        const headers = { 'Accept': 'application/vnd.github.v3+json' };
+        if (token && token.trim()) {
+            headers['Authorization'] = `Bearer ${token.trim()}`;
+        }
+        const res = await fetch(`https://api.github.com${apiPath}`, { headers });
+        const json = await res.json().catch(() => null);
+        if (res.ok && json !== null) return json;
+        const msg = (json && json.message) ? json.message : `HTTP ${res.status}`;
+        if (res.status === 404) {
+            throw new Error(`No encontrado o repositorio privado sin token válido (${msg})`);
+        }
+        if (res.status === 401 || res.status === 403) {
+            throw new Error(`Acceso denegado / límite de API GitHub (${msg})`);
+        }
+        throw new Error(`GitHub API error: ${msg}`);
+    }
+
+    function parseGithubAccountWeb(rawAccount) {
+        let cleaned = String(rawAccount || '').trim().replace(/^@+/, '');
+        if (!cleaned) throw new Error('Ingresa un nombre de cuenta o usuario de GitHub.');
+        if (/^https?:\/\//i.test(cleaned)) {
+            let parsed;
+            try {
+                parsed = new URL(cleaned);
+            } catch (_) {
+                throw new Error(`Cuenta o URL de GitHub inválida: ${rawAccount}`);
+            }
+            if (!/^(www\.)?github\.com$/i.test(parsed.hostname)) {
+                throw new Error(`La URL debe pertenecer a github.com: ${rawAccount}`);
+            }
+            const parts = parsed.pathname.split('/').filter(Boolean);
+            if (!parts[0]) throw new Error(`Falta el nombre de usuario en la URL: ${rawAccount}`);
+            cleaned = parts[0];
+        } else {
+            cleaned = cleaned.split('/')[0].trim();
+        }
+        if (!/^[a-zA-Z0-9-]+$/.test(cleaned)) {
+            throw new Error(`Nombre de cuenta de GitHub inválido: ${cleaned}`);
+        }
+        return cleaned;
+    }
+
+    function parseGithubUrlWeb(rawUrl) {
+        const cleaned = String(rawUrl || '').trim().replace(/\/+$/, '');
+        let parsed;
+        try {
+            parsed = new URL(cleaned);
+        } catch (_) {
+            throw new Error(`URL de GitHub inválida: ${rawUrl}`);
+        }
+        if (!/^(www\.)?github\.com$/i.test(parsed.hostname)) {
+            throw new Error(`La URL debe pertenecer a github.com: ${rawUrl}`);
+        }
+        const parts = parsed.pathname.split('/').filter(Boolean);
+        if (parts.length < 2) {
+            throw new Error(`Falta usuario/repositorio en la URL: ${rawUrl}`);
+        }
+        const owner = parts[0];
+        const repo = parts[1].replace(/\.git$/i, '');
+        let ref = 'HEAD';
+        let subpath = '';
+        if (parts[2] === 'commit' && parts[3]) {
+            ref = parts[3];
+        } else if (parts[2] === 'tree' && parts[3]) {
+            ref = parts[3];
+            if (parts.length > 4) subpath = parts.slice(4).join('/');
+        } else if (parts[2] === 'blob' && parts[3]) {
+            ref = parts[3];
+            if (parts.length > 4) subpath = parts.slice(4, -1).join('/');
+        }
+        return { owner, repo, ref, subpath };
+    }
+
+    async function fetchGithubTreeMapWeb(parsed, token) {
+        const { owner, repo, ref, subpath } = parsed;
+        if (subpath) {
+            try {
+                const rootTree = await githubApiGetWeb(`/repos/${owner}/${repo}/git/trees/${encodeURIComponent(ref)}`, token);
+                const segments = subpath.split('/').filter(Boolean);
+                let currentTree = rootTree;
+                let resolvedSubSha = null;
+                for (let s = 0; s < segments.length; s++) {
+                    const seg = segments[s];
+                    const match = (currentTree.tree || []).find(t => t.type === 'tree' && t.path === seg);
+                    if (!match) { resolvedSubSha = null; break; }
+                    if (s === segments.length - 1) {
+                        resolvedSubSha = match.sha;
+                    } else {
+                        currentTree = await githubApiGetWeb(`/repos/${owner}/${repo}/git/trees/${match.sha}`, token);
+                    }
+                }
+                if (resolvedSubSha) {
+                    const subData = await githubApiGetWeb(`/repos/${owner}/${repo}/git/trees/${resolvedSubSha}?recursive=1`, token);
+                    const map = new Map();
+                    for (const entry of (subData.tree || [])) {
+                        if (entry.type === 'blob') {
+                            map.set(entry.path, { path: `${subpath}/${entry.path}`, sha: entry.sha, size: entry.size || 0 });
+                        }
+                    }
+                    return map;
+                }
+            } catch (_) {
+                // Fallback al árbol recursivo completo
+            }
+        }
+        const data = await githubApiGetWeb(`/repos/${owner}/${repo}/git/trees/${encodeURIComponent(ref)}?recursive=1`, token);
+        const map = new Map();
+        const prefix = subpath ? `${subpath}/` : '';
+        for (const entry of (data.tree || [])) {
+            if (entry.type !== 'blob') continue;
+            if (prefix) {
+                if (!entry.path.startsWith(prefix)) continue;
+                const rel = entry.path.slice(prefix.length);
+                map.set(rel, { path: entry.path, sha: entry.sha, size: entry.size || 0 });
+            } else {
+                map.set(entry.path, { path: entry.path, sha: entry.sha, size: entry.size || 0 });
+            }
+        }
+        return map;
+    }
+
+    async function listGithubReposUnified({ account, token }) {
+        if (isElectron && window.electronAPI?.listGithubRepos) {
+            return window.electronAPI.listGithubRepos({ account, token });
+        }
+        try {
+            const username = parseGithubAccountWeb(account);
+            const cleanToken = (token || '').trim();
+            let repos = [];
+            try {
+                repos = await githubApiGetWeb(`/users/${encodeURIComponent(username)}/repos?per_page=100&sort=updated&type=all`, cleanToken);
+            } catch (err) {
+                try {
+                    repos = await githubApiGetWeb(`/orgs/${encodeURIComponent(username)}/repos?per_page=100&sort=updated&type=all`, cleanToken);
+                } catch (_) {
+                    throw err;
+                }
+            }
+            const repoMap = new Map();
+            for (const r of (Array.isArray(repos) ? repos : [])) {
+                repoMap.set(r.full_name.toLowerCase(), r);
+            }
+            if (cleanToken) {
+                try {
+                    const authRepos = await githubApiGetWeb('/user/repos?per_page=100&sort=updated&affiliation=owner,collaborator,organization_member', cleanToken);
+                    for (const r of (Array.isArray(authRepos) ? authRepos : [])) {
+                        if (r.owner?.login?.toLowerCase() === username.toLowerCase()) {
+                            repoMap.set(r.full_name.toLowerCase(), r);
+                        }
+                    }
+                } catch (_) {}
+            }
+            const list = Array.from(repoMap.values())
+                .sort((a, b) => new Date(b.updated_at || 0) - new Date(a.updated_at || 0))
+                .map(r => ({
+                    name: r.name,
+                    full_name: r.full_name,
+                    owner: r.owner?.login || username,
+                    private: Boolean(r.private),
+                    default_branch: r.default_branch || 'main',
+                    html_url: r.html_url,
+                    updated_at: r.updated_at
+                }));
+            return { account: username, repos: list };
+        } catch (err) {
+            return { error: err.message };
+        }
+    }
+
+    async function listGithubRefsUnified({ owner, repo, token }) {
+        if (isElectron && window.electronAPI?.listGithubRefs) {
+            return window.electronAPI.listGithubRefs({ owner, repo, token });
+        }
+        try {
+            const cleanToken = (token || '').trim();
+            const [branchesRes, commitsRes] = await Promise.allSettled([
+                githubApiGetWeb(`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/branches?per_page=100`, cleanToken),
+                githubApiGetWeb(`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/commits?per_page=20`, cleanToken)
+            ]);
+            if (branchesRes.status === 'rejected' && commitsRes.status === 'rejected') {
+                throw branchesRes.reason || commitsRes.reason;
+            }
+            const branches = (branchesRes.status === 'fulfilled' && Array.isArray(branchesRes.value))
+                ? branchesRes.value.map(b => ({ name: b.name, sha: b.commit?.sha || '' }))
+                : [];
+            const commits = (commitsRes.status === 'fulfilled' && Array.isArray(commitsRes.value))
+                ? commitsRes.value.map(c => ({
+                    sha: c.sha,
+                    shortSha: (c.sha || '').slice(0, 7),
+                    message: (c.commit?.message || '').split('\n')[0].slice(0, 60)
+                }))
+                : [];
+            return { branches, commits };
+        } catch (err) {
+            return { error: err.message };
+        }
+    }
+
+    async function compareGithubUnified({ leftUrl, rightUrl, token }) {
+        if (isElectron && window.electronAPI?.compareGithub) {
+            return window.electronAPI.compareGithub({ leftUrl, rightUrl, token });
+        }
+        try {
+            const leftParsed = parseGithubUrlWeb(leftUrl);
+            const rightParsed = parseGithubUrlWeb(rightUrl);
+            const [leftMap, rightMap] = await Promise.all([
+                fetchGithubTreeMapWeb(leftParsed, token),
+                fetchGithubTreeMapWeb(rightParsed, token)
+            ]);
+            const resultMap = new Map();
+            for (const [rel, f] of leftMap.entries()) {
+                const name = rel.split('/').pop();
+                const isImg = isImage(name);
+                const isVid = isVideo(name);
+                const dotIdx = name.lastIndexOf('.');
+                resultMap.set(rel, {
+                    relativePath: rel,
+                    name,
+                    ext: dotIdx >= 0 ? name.slice(dotIdx).toLowerCase() : '',
+                    isImage: isImg,
+                    isVideo: isVid,
+                    isMedia: isImg || isVid,
+                    isGithub: true,
+                    inLeft: true,
+                    leftPath: `gh://${leftParsed.owner}/${leftParsed.repo}/${leftParsed.ref}/${f.path}`,
+                    leftGithub: { owner: leftParsed.owner, repo: leftParsed.repo, sha: f.sha, path: f.path, ref: leftParsed.ref },
+                    leftSize: f.size,
+                    leftDate: null,
+                    inRight: false,
+                    rightPath: null,
+                    rightGithub: null,
+                    rightSize: null,
+                    rightDate: null,
+                    status: 'left-only'
+                });
+            }
+            for (const [rel, f] of rightMap.entries()) {
+                const name = rel.split('/').pop();
+                const isImg = isImage(name);
+                const isVid = isVideo(name);
+                const dotIdx = name.lastIndexOf('.');
+                if (resultMap.has(rel)) {
+                    const item = resultMap.get(rel);
+                    item.inRight = true;
+                    item.rightPath = `gh://${rightParsed.owner}/${rightParsed.repo}/${rightParsed.ref}/${f.path}`;
+                    item.rightGithub = { owner: rightParsed.owner, repo: rightParsed.repo, sha: f.sha, path: f.path, ref: rightParsed.ref };
+                    item.rightSize = f.size;
+                    item.status = (item.leftGithub.sha === f.sha) ? 'identical' : 'modified';
+                } else {
+                    resultMap.set(rel, {
+                        relativePath: rel,
+                        name,
+                        ext: dotIdx >= 0 ? name.slice(dotIdx).toLowerCase() : '',
+                        isImage: isImg,
+                        isVideo: isVid,
+                        isMedia: isImg || isVid,
+                        isGithub: true,
+                        inLeft: false,
+                        leftPath: null,
+                        leftGithub: null,
+                        leftSize: null,
+                        leftDate: null,
+                        inRight: true,
+                        rightPath: `gh://${rightParsed.owner}/${rightParsed.repo}/${rightParsed.ref}/${f.path}`,
+                        rightGithub: { owner: rightParsed.owner, repo: rightParsed.repo, sha: f.sha, path: f.path, ref: rightParsed.ref },
+                        rightSize: f.size,
+                        rightDate: null,
+                        status: 'right-only'
+                    });
+                }
+            }
+            return Array.from(resultMap.values()).sort((a, b) => a.relativePath.localeCompare(b.relativePath));
+        } catch (err) {
+            return { error: err.message };
+        }
+    }
+
+    async function readGithubBlobUnified({ owner, repo, sha, name, token }) {
+        if (isElectron && window.electronAPI?.readGithubBlob) {
+            return window.electronAPI.readGithubBlob({ owner, repo, sha, name, token });
+        }
+        try {
+            const data = await githubApiGetWeb(`/repos/${owner}/${repo}/git/blobs/${sha}`, token);
+            const rawB64 = (data.content || '').replace(/\n/g, '');
+            const dotIdx = (name || '').lastIndexOf('.');
+            const ext = dotIdx >= 0 ? name.slice(dotIdx).toLowerCase() : '';
+            if (isImage(name)) {
+                const mime = ext === '.svg' ? 'image/svg+xml' : ext === '.png' ? 'image/png' : 'image/jpeg';
+                return { name, isMedia: true, isImage: true, isVideo: false, dataUrl: `data:${mime};base64,${rawB64}` };
+            }
+            const bin = atob(rawB64);
+            const bytes = new Uint8Array(bin.length);
+            for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+            const content = new TextDecoder('utf-8').decode(bytes);
+            return { name, isMedia: false, content };
+        } catch (err) {
+            return { error: err.message };
+        }
+    }
+
     if (ghTokenInput) {
-        const savedToken = sessionStorage.getItem('hycreator_gh_token');
+        const savedToken = localStorage.getItem('hycreator_gh_token');
         if (savedToken) ghTokenInput.value = savedToken;
-        ghTokenInput.addEventListener('change', () => {
-            const val = ghTokenInput.value.trim();
-            if (val) sessionStorage.setItem('hycreator_gh_token', val);
-            else sessionStorage.removeItem('hycreator_gh_token');
+        const syncTokenStatus = () => {
+            const hasToken = Boolean(ghTokenInput.value.trim());
+            localStorage.setItem('hycreator_gh_token', ghTokenInput.value.trim());
+            if (ghAccountStatus) {
+                ghAccountStatus.textContent = hasToken ? 'Con token (incluye privados)' : 'Público sin token';
+            }
+        };
+        syncTokenStatus();
+        ghTokenInput.addEventListener('change', syncTokenStatus);
+        ghTokenInput.addEventListener('input', syncTokenStatus);
+    }
+
+    if (ghAccountInput) {
+        const savedAccount = localStorage.getItem('hycreator_gh_account');
+        if (savedAccount) ghAccountInput.value = savedAccount;
+        ghAccountInput.addEventListener('change', () => {
+            localStorage.setItem('hycreator_gh_account', ghAccountInput.value.trim());
+        });
+    }
+
+    let loadedGhRepos = [];
+
+    function buildGithubRefUrl(owner, repo, refValue, refType) {
+        if (refType === 'commit') {
+            return `https://github.com/${owner}/${repo}/commit/${refValue}`;
+        }
+        return `https://github.com/${owner}/${repo}/tree/${refValue}`;
+    }
+
+    async function populateRefsForSide(side, fullName) {
+        const refSelect = side === 'left' ? ghLeftRefSelect : ghRightRefSelect;
+        const urlInput = side === 'left' ? ghLeftUrlInput : ghRightUrlInput;
+        if (!refSelect) return;
+
+        if (!fullName) {
+            refSelect.innerHTML = '<option value="">-- Rama / Commit --</option>';
+            return;
+        }
+
+        const repoObj = loadedGhRepos.find(r => r.full_name === fullName);
+        const [owner, repo] = fullName.split('/');
+        const token = (ghTokenInput?.value || '').trim();
+
+        refSelect.innerHTML = '<option value="">Cargando ramas...</option>';
+        const res = await listGithubRefsUnified({ owner, repo, token });
+        if (res && res.error) {
+            refSelect.innerHTML = `<option value="">Error: ${res.error}</option>`;
+            return;
+        }
+
+        const branches = res?.branches || [];
+        const commits = res?.commits || [];
+        const defaultBranch = repoObj?.default_branch || (branches[0]?.name || 'main');
+
+        let html = '';
+        if (branches.length > 0) {
+            html += '<optgroup label="Ramas">';
+            for (const b of branches) {
+                const selected = b.name === defaultBranch ? ' selected' : '';
+                html += `<option value="branch:${b.name}"${selected}>${b.name}</option>`;
+            }
+            html += '</optgroup>';
+        }
+        if (commits.length > 0) {
+            html += '<optgroup label="Commits recientes">';
+            for (const c of commits) {
+                html += `<option value="commit:${c.sha}">${c.shortSha} - ${c.message.replace(/</g, '&lt;')}</option>`;
+            }
+            html += '</optgroup>';
+        }
+        if (!html) {
+            html = `<option value="branch:${defaultBranch}" selected>${defaultBranch}</option>`;
+        }
+        refSelect.innerHTML = html;
+
+        const chosen = refSelect.value || `branch:${defaultBranch}`;
+        const [refType, ...rest] = chosen.split(':');
+        const refVal = rest.join(':');
+        if (urlInput && refVal) {
+            urlInput.value = buildGithubRefUrl(owner, repo, refVal, refType);
+        }
+    }
+
+    function wireSideSelectors(side) {
+        const repoSelect = side === 'left' ? ghLeftRepoSelect : ghRightRepoSelect;
+        const refSelect = side === 'left' ? ghLeftRefSelect : ghRightRefSelect;
+        const urlInput = side === 'left' ? ghLeftUrlInput : ghRightUrlInput;
+
+        if (repoSelect) {
+            repoSelect.addEventListener('change', () => {
+                populateRefsForSide(side, repoSelect.value);
+            });
+        }
+        if (refSelect) {
+            refSelect.addEventListener('change', () => {
+                const fullName = repoSelect?.value;
+                const val = refSelect.value;
+                if (!fullName || !val || !urlInput) return;
+                const [owner, repo] = fullName.split('/');
+                const [refType, ...rest] = val.split(':');
+                const refVal = rest.join(':');
+                if (refVal) {
+                    urlInput.value = buildGithubRefUrl(owner, repo, refVal, refType);
+                }
+            });
+        }
+    }
+    wireSideSelectors('left');
+    wireSideSelectors('right');
+
+    async function loadGithubAccountRepos() {
+        const account = (ghAccountInput?.value || '').trim();
+        const token = (ghTokenInput?.value || '').trim();
+        if (!account) {
+            alert('Ingresa una cuenta o usuario de GitHub (por ejemplo: bravoxv).');
+            return;
+        }
+        localStorage.setItem('hycreator_gh_account', account);
+        if (token) localStorage.setItem('hycreator_gh_token', token);
+
+        if (btnLoadGhRepos) {
+            btnLoadGhRepos.disabled = true;
+            btnLoadGhRepos.innerHTML = '<i data-lucide="loader-2" class="spin-icon"></i><span>Cargando...</span>';
+            if (window.lucide) lucide.createIcons();
+        }
+        footerMessage.textContent = `Cargando repositorios de la cuenta ${account}...`;
+
+        try {
+            const res = await listGithubReposUnified({ account, token });
+            if (res && res.error) {
+                alert(`Error cargando repositorios de ${account}: ${res.error}`);
+                footerMessage.textContent = `Error: ${res.error}`;
+                return;
+            }
+            loadedGhRepos = res?.repos || [];
+            if (loadedGhRepos.length === 0) {
+                alert(`No se encontraron repositorios accesibles para la cuenta "${res?.account || account}".`);
+                footerMessage.textContent = `Sin repositorios visibles para ${account}.`;
+                return;
+            }
+
+            const optionsHtml = ['<option value="">-- Selecciona repositorio --</option>']
+                .concat(loadedGhRepos.map(r => `<option value="${r.full_name}">${r.private ? '🔒 ' : ''}${r.name}</option>`))
+                .join('');
+
+            if (ghLeftRepoSelect) ghLeftRepoSelect.innerHTML = optionsHtml;
+            if (ghRightRepoSelect) ghRightRepoSelect.innerHTML = optionsHtml;
+            if (ghAccountSelectors) ghAccountSelectors.classList.remove('hidden');
+
+            // Preseleccionar el primer repo en ambos lados para agilizar
+            const firstRepo = loadedGhRepos[0].full_name;
+            if (ghLeftRepoSelect && !ghLeftRepoSelect.value) {
+                ghLeftRepoSelect.value = firstRepo;
+                populateRefsForSide('left', firstRepo);
+            }
+            if (ghRightRepoSelect && !ghRightRepoSelect.value) {
+                ghRightRepoSelect.value = firstRepo;
+                populateRefsForSide('right', firstRepo);
+            }
+
+            if (ghAccountStatus) {
+                ghAccountStatus.textContent = `${res.account}: ${loadedGhRepos.length} repos`;
+            }
+            footerMessage.textContent = `${loadedGhRepos.length} repositorios cargados para "${res.account}"${token ? ' (con token)' : ' (sin token)'}.`;
+        } catch (err) {
+            alert(`Error consultando cuenta de GitHub: ${err.message}`);
+        } finally {
+            if (btnLoadGhRepos) {
+                btnLoadGhRepos.disabled = false;
+                btnLoadGhRepos.innerHTML = '<i data-lucide="folder-git-2"></i><span>Cargar Repos</span>';
+                if (window.lucide) lucide.createIcons();
+            }
+        }
+    }
+
+    if (btnLoadGhRepos) {
+        btnLoadGhRepos.addEventListener('click', loadGithubAccountRepos);
+    }
+    if (ghAccountInput) {
+        ghAccountInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                loadGithubAccountRepos();
+            }
+        });
+    }
+
+    if (btnToggleGithub && githubComparePanel) {
+        btnToggleGithub.addEventListener('click', () => {
+            githubComparePanel.classList.toggle('hidden');
         });
     }
 
@@ -6327,11 +6665,10 @@ document.addEventListener('DOMContentLoaded', () => {
             const rightUrl = (ghRightUrlInput?.value || '').trim();
             const token = (ghTokenInput?.value || '').trim();
             if (!leftUrl || !rightUrl) {
-                alert('Ingresa los dos links de GitHub (Original y Modificado) para comparar.');
+                alert('Selecciona un repositorio/rama o ingresa los dos links de GitHub (Original y Modificado) para comparar.');
                 return;
             }
-            if (token) sessionStorage.setItem('hycreator_gh_token', token);
-            
+            if (token) localStorage.setItem('hycreator_gh_token', token);
 
             btnCompareGithub.disabled = true;
             btnCompareGithub.innerHTML = '<i data-lucide="loader-2" class="spin-icon"></i><span>Consultando...</span>';
@@ -6340,14 +6677,14 @@ document.addEventListener('DOMContentLoaded', () => {
             footerMessage.textContent = 'Consultando árboles de archivos en GitHub...';
 
             let unlisten = null;
-            if (isElectron && window.electronAPI && window.electronAPI.onCompareProgress) {
+            if (isElectron && window.electronAPI?.onCompareProgress) {
                 unlisten = window.electronAPI.onCompareProgress((data) => {
                     if (data && data.message) footerMessage.textContent = data.message;
                 });
             }
 
             try {
-                const result = (isElectron && window.electronAPI.compareGithub) ? await window.electronAPI.compareGithub({ leftUrl, rightUrl, token }) : await compareGithubWeb({ leftUrl, rightUrl, token });
+                const result = await compareGithubUnified({ leftUrl, rightUrl, token });
                 if (result && result.error) {
                     alert(`Error de GitHub: ${result.error}`);
                     footerMessage.textContent = `Error: ${result.error}`;
@@ -6360,15 +6697,6 @@ document.addEventListener('DOMContentLoaded', () => {
                     if (folderRightPathLabel) folderRightPathLabel.textContent = rightUrl;
                     processComparisonResults(folderItemsList);
                     footerMessage.textContent = `GitHub comparado: ${folderItemsList.length.toLocaleString()} archivos indexados.`;
-                    const gh3dInputEl = document.getElementById('models3d-gh-url');
-                    if (gh3dInputEl && (!gh3dInputEl.dataset.userEdited || !gh3dInputEl.value.trim())) {
-                        gh3dInputEl.value = rightUrl;
-                        gh3dInputEl.dataset.syncedFromRight = rightUrl;
-                    }
-                    const target3dUrl = (gh3dInputEl && gh3dInputEl.value.trim()) || rightUrl;
-                    if (target3dUrl) {
-                        load3dCatalogFromGithub(target3dUrl).catch(() => {});
-                    }
                 }
             } catch (err) {
                 alert(`Error comparando GitHub: ${err.message}`);
@@ -6381,8 +6709,8 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
     }
-    if (btnSelectLeftFolder) btnSelectLeftFolder.addEventListener('click', () => selectFolder('left'));
-    if (btnSelectRightFolder) btnSelectRightFolder.addEventListener('click', () => selectFolder('right'));
+    btnSelectLeftFolder.addEventListener('click', () => selectFolder('left'));
+    btnSelectRightFolder.addEventListener('click', () => selectFolder('right'));
 
     if (boxFolderLeft) {
         boxFolderLeft.addEventListener('click', (e) => {
@@ -6397,12 +6725,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     btnSwapSides.addEventListener('click', () => {
         if (currentAppMode === 'folders') {
-            if (ghLeftUrlInput && ghRightUrlInput) {
-                const tmpUrl = ghLeftUrlInput.value;
-                ghLeftUrlInput.value = ghRightUrlInput.value;
-                ghRightUrlInput.value = tmpUrl;
-                if (ghLeftUrlInput.value && ghRightUrlInput.value && btnCompareGithub) btnCompareGithub.click();
-            }
+            swapFolders();
         } else {
             const tempText = leftTextarea.value;
             const tempName = leftFileName.textContent;
@@ -6429,7 +6752,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     btnRecompare.addEventListener('click', () => {
-        if (currentAppMode === 'folders' && btnCompareGithub) btnCompareGithub.click();
+        if (currentAppMode === 'folders') triggerFoldersComparison();
         else updateDiffView();
     });
 
@@ -7033,31 +7356,14 @@ document.addEventListener('DOMContentLoaded', () => {
                     return;
                 }
                 try {
-                    let animData = null;
-                    if (hycreatorDataSource === 'github3d' || !isElectron) {
-                        const ghEntry = findGh3dRepoEntry(selectedPath);
-                        if (ghEntry && gh3dParsedRepo) {
-                            const token = (document.getElementById('gh-token-input')?.value || sessionStorage.getItem('hycreator_gh_token') || '').trim();
-                            animData = await readGithubBlobWeb({
-                                owner: gh3dParsedRepo.owner,
-                                repo: gh3dParsedRepo.repo,
-                                sha: ghEntry.f.sha,
-                                path: ghEntry.f.path,
-                                ref: gh3dParsedRepo.ref,
-                                name: ghEntry.rel,
-                                token
-                            });
-                        }
-                    } else {
-                        const chObj = hycreatorInfo?.channels && hycreatorInfo.channels[hycreatorActiveChannel];
-                        const workingDir = hycreatorDataSource === 'local' ? (leftFolderPath || rightFolderPath || '') : null;
-                        animData = await window.electronAPI.hycreatorReadAsset({
-                            relPath: selectedPath,
-                            channel: hycreatorActiveChannel,
-                            assetsZipOverride: chObj ? chObj.zipPath : null,
-                            workingFolder: workingDir
-                        });
-                    }
+                    const chObj = hycreatorInfo?.channels && hycreatorInfo.channels[hycreatorActiveChannel];
+                    const workingDir = hycreatorDataSource === 'local' ? (leftFolderPath || rightFolderPath || '') : null;
+                    const animData = await window.electronAPI.hycreatorReadAsset({
+                        relPath: selectedPath,
+                        channel: hycreatorActiveChannel,
+                        assetsZipOverride: chObj ? chObj.zipPath : null,
+                        workingFolder: workingDir
+                    });
                     if (animData && animData.content) {
                         currentAnimationData = JSON.parse(animData.content);
                         modelAnimCurrentTime = 0;
@@ -7165,7 +7471,7 @@ document.addEventListener('DOMContentLoaded', () => {
         threeScene = new THREE.Scene();
         updateSceneBackground();
 
-        threeCamera = new THREE.PerspectiveCamera(45, width / height, 0.1, 20000);
+        threeCamera = new THREE.PerspectiveCamera(45, width / height, 0.1, 2000);
         threeCameraTarget = new THREE.Vector3(0, 0, 0);
 
         threeRenderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
@@ -7373,31 +7679,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
         dom.addEventListener('wheel', (e) => {
             e.preventDefault();
-            const factor = Math.pow(1.0015, Math.max(-300, Math.min(300, e.deltaY)));
-            const maxDist = (typeof threeMaxDistance === 'number' && threeMaxDistance > 0) ? threeMaxDistance : 2000;
-            threeDistance = Math.max(0.5, Math.min(maxDist, threeDistance * factor));
+            threeDistance = Math.max(2, Math.min(300, threeDistance + e.deltaY * 0.05));
             updateCameraPosition();
         }, { passive: false });
-
-        // Movimiento de cámara estilo espectador con flechas del teclado
-        const threeKeysPressed = new Set();
-        const spectatorKeys = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'PageUp', 'PageDown']);
-        window.addEventListener('keydown', (e) => {
-            const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : '';
-            if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (e.target && e.target.isContentEditable)) return;
-            if (!container || container.offsetParent === null || container.clientWidth === 0) return;
-            if (e.key === 'Shift') { threeKeysPressed.add('Shift'); return; }
-            if (spectatorKeys.has(e.key)) {
-                e.preventDefault();
-                threeKeysPressed.add(e.key);
-                if (e.shiftKey) threeKeysPressed.add('Shift');
-            }
-        });
-        window.addEventListener('keyup', (e) => {
-            if (e.key === 'Shift') threeKeysPressed.delete('Shift');
-            threeKeysPressed.delete(e.key);
-        });
-        window.addEventListener('blur', () => threeKeysPressed.clear());
 
         
         // Resize Observer
@@ -7413,27 +7697,8 @@ document.addEventListener('DOMContentLoaded', () => {
         resizeObs.observe(container);
 
         // Bucle de renderizado y animación
-        let lastFrameTime = performance.now();
-        function animate(now = performance.now()) {
+        function animate() {
             threeAnimFrameId = requestAnimationFrame(animate);
-            const dt = Math.min(0.05, Math.max(0.001, (now - lastFrameTime) / 1000));
-            lastFrameTime = now;
-
-            if (threeKeysPressed.size > 0 && threeCamera && threeCameraTarget && container && container.offsetParent !== null) {
-                const sprint = threeKeysPressed.has('Shift') ? 2.5 : 1;
-                const speed = Math.max(8, threeDistance * 0.85) * sprint * dt;
-                const forward = new THREE.Vector3().subVectors(threeCameraTarget, threeCamera.position).normalize();
-                const right = new THREE.Vector3().crossVectors(forward, threeCamera.up).normalize();
-                let moved = false;
-                if (threeKeysPressed.has('ArrowUp')) { threeCameraTarget.addScaledVector(forward, speed); moved = true; }
-                if (threeKeysPressed.has('ArrowDown')) { threeCameraTarget.addScaledVector(forward, -speed); moved = true; }
-                if (threeKeysPressed.has('ArrowRight')) { threeCameraTarget.addScaledVector(right, speed); moved = true; }
-                if (threeKeysPressed.has('ArrowLeft')) { threeCameraTarget.addScaledVector(right, -speed); moved = true; }
-                if (threeKeysPressed.has('PageUp')) { threeCameraTarget.y += speed; moved = true; }
-                if (threeKeysPressed.has('PageDown')) { threeCameraTarget.y -= speed; moved = true; }
-                if (moved) updateCameraPosition();
-            }
-
             if (threeAutoRotate && !threeIsDragging) {
                 threeRotation.theta += 0.008;
                 updateCameraPosition();
@@ -7622,17 +7887,10 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    let threeMaxDistance = 2000;
-
     function resetCameraView(sizeX = 10, sizeY = 10, sizeZ = 10) {
         if (!threeCameraTarget) return;
         const maxDim = Math.max(sizeX, sizeY, sizeZ, 4);
         threeDistance = maxDim * 1.8;
-        threeMaxDistance = Math.max(2000, maxDim * 12);
-        if (threeCamera && threeCamera.far < threeMaxDistance * 2) {
-            threeCamera.far = threeMaxDistance * 2;
-            threeCamera.updateProjectionMatrix();
-        }
         threeRotation.theta = Math.PI / 4;
         threeRotation.phi = Math.PI / 3;
         threeCameraTarget.set(0, sizeY / 2, 0);
@@ -7656,1058 +7914,8 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    // --- CATÁLOGO 3D DESDE REPOSITORIO GITHUB ---
-    let gh3dAllItems = [];
-    let gh3dRepoMap = new Map();
-    let gh3dLowerPathMap = new Map();
-    let gh3dItemJsonMap = new Map();
-    let gh3dParsedRepo = null;
-    const gh3dBlockTexCache = new Map();
-
-    function parseGithubUrlWeb(rawUrl) {
-        if (!rawUrl || typeof rawUrl !== 'string') throw new Error('URL de GitHub vacía');
-        let cleaned = rawUrl.trim();
-        if (!/^https?:\/\//i.test(cleaned)) cleaned = 'https://' + cleaned;
-        let parsed;
-        try { parsed = new URL(cleaned); } catch (_) { throw new Error(`URL de GitHub inválida: ${rawUrl}`); }
-        if (!/^(www\.)?github\.com$/i.test(parsed.hostname)) throw new Error(`La URL debe pertenecer a github.com: ${rawUrl}`);
-        const parts = parsed.pathname.split('/').filter(Boolean);
-        if (parts.length < 2) throw new Error(`Falta usuario/repositorio en la URL: ${rawUrl}`);
-        const owner = parts[0];
-        const repo = parts[1].replace(/\.git$/i, '');
-        let ref = 'HEAD';
-        let subpath = '';
-        if (parts[2] === 'commit' && parts[3]) ref = parts[3];
-        else if (parts[2] === 'tree' && parts[3]) {
-            ref = parts[3];
-            if (parts.length > 4) subpath = parts.slice(4).join('/');
-        } else if (parts[2] === 'blob' && parts[3]) {
-            ref = parts[3];
-            if (parts.length > 4) subpath = parts.slice(4, -1).join('/');
-        }
-        return { owner, repo, ref, subpath };
-    }
-
-    async function githubApiGetWeb(apiPath, token) {
-        const headers = { 'Accept': 'application/vnd.github.v3+json' };
-        if (token && token.trim()) headers['Authorization'] = `Bearer ${token.trim()}`;
-        const res = await fetch(`https://api.github.com${apiPath}`, { headers });
-        let json = null;
-        try { json = await res.json(); } catch (_) {}
-        if (res.ok && json) return json;
-        const msg = (json && json.message) ? json.message : `HTTP ${res.status}`;
-        if (res.status === 404) throw new Error(`No encontrado o repositorio privado sin token válido (${msg})`);
-        if (res.status === 401 || res.status === 403) throw new Error(`Acceso denegado / límite de API GitHub (${msg})`);
-        throw new Error(`GitHub API error: ${msg}`);
-    }
-
-    async function fetchGithubTreeMapWeb(parsed, token) {
-        const { owner, repo, ref, subpath } = parsed;
-
-        async function collectTreeRecursive(treeSha, basePrefix, map, depth = 0) {
-            const data = await githubApiGetWeb(`/repos/${owner}/${repo}/git/trees/${treeSha}?recursive=1`, token);
-            if (!data.truncated || depth >= 3) {
-                for (const entry of (data.tree || [])) {
-                    if (entry.type !== 'blob') continue;
-                    const full = basePrefix ? `${basePrefix}/${entry.path}` : entry.path;
-                    map.set(full, { path: full, sha: entry.sha, size: entry.size || 0 });
-                }
-                return;
-            }
-            const shallow = await githubApiGetWeb(`/repos/${owner}/${repo}/git/trees/${treeSha}`, token);
-            for (const entry of (shallow.tree || [])) {
-                const full = basePrefix ? `${basePrefix}/${entry.path}` : entry.path;
-                if (entry.type === 'blob') {
-                    map.set(full, { path: full, sha: entry.sha, size: entry.size || 0 });
-                } else if (entry.type === 'tree') {
-                    await collectTreeRecursive(entry.sha, full, map, depth + 1);
-                }
-            }
-        }
-
-        if (subpath) {
-            try {
-                const rootTree = await githubApiGetWeb(`/repos/${owner}/${repo}/git/trees/${encodeURIComponent(ref)}`, token);
-                const segments = subpath.split('/').filter(Boolean);
-                let currentTree = rootTree;
-                let resolvedSubSha = null;
-                for (let s = 0; s < segments.length; s++) {
-                    const seg = segments[s];
-                    const match = (currentTree.tree || []).find(t => t.type === 'tree' && t.path === seg);
-                    if (!match) { resolvedSubSha = null; break; }
-                    if (s === segments.length - 1) resolvedSubSha = match.sha;
-                    else currentTree = await githubApiGetWeb(`/repos/${owner}/${repo}/git/trees/${match.sha}`, token);
-                }
-                if (resolvedSubSha) {
-                    const rawMap = new Map();
-                    await collectTreeRecursive(resolvedSubSha, '', rawMap, 0);
-                    const map = new Map();
-                    for (const [relPath, info] of rawMap.entries()) {
-                        map.set(relPath, { path: `${subpath}/${info.path}`, sha: info.sha, size: info.size });
-                    }
-                    return map;
-                }
-            } catch (_) {}
-        }
-
-        const fullMap = new Map();
-        await collectTreeRecursive(encodeURIComponent(ref), '', fullMap, 0);
-        if (!subpath) return fullMap;
-
-        const map = new Map();
-        const prefix = `${subpath}/`;
-        for (const [entryPath, info] of fullMap.entries()) {
-            if (!entryPath.startsWith(prefix)) continue;
-            map.set(entryPath.slice(prefix.length), info);
-        }
-        return map;
-    }
-
-    function decodeBase64Utf8(b64) {
-        const binStr = atob(b64);
-        const bytes = new Uint8Array(binStr.length);
-        for (let i = 0; i < binStr.length; i++) bytes[i] = binStr.charCodeAt(i);
-        return new TextDecoder('utf-8').decode(bytes);
-    }
-
-    async function readGithubBlobWeb({ owner, repo, sha, path, ref, name, token }) {
-        const ext = getExt(name || '');
-        if ((!token || !token.trim()) && path && ref) {
-            const rawUrl = `https://raw.githubusercontent.com/${owner}/${repo}/${ref}/${path}`;
-            if (isImage(name || '')) {
-                return { name, isMedia: true, isImage: true, isVideo: false, dataUrl: rawUrl };
-            }
-            const rawRes = await fetch(rawUrl);
-            if (rawRes.ok) {
-                const text = await rawRes.text();
-                return { name, isMedia: false, content: text };
-            }
-        }
-        const data = await githubApiGetWeb(`/repos/${owner}/${repo}/git/blobs/${sha}`, token);
-        const rawB64 = (data.content || '').replace(/\n/g, '');
-        if (isImage(name || '')) {
-            const mime = ext === 'svg' ? 'image/svg+xml' : ext === 'png' ? 'image/png' : 'image/jpeg';
-            return { name, isMedia: true, isImage: true, isVideo: false, dataUrl: `data:${mime};base64,${rawB64}` };
-        }
-        return { name, isMedia: false, content: decodeBase64Utf8(rawB64) };
-    }
-
-    function findGh3dRepoEntry(relPath) {
-        if (!relPath || typeof relPath !== 'string') return null;
-        const clean = relPath.replace(/\\/g, '/').replace(/^\/+/, '').toLowerCase();
-        const candidates = [clean, `common/${clean}`, `assets/common/${clean}`, `server/${clean}`, `assets/server/${clean}`];
-        for (const c of candidates) {
-            if (gh3dLowerPathMap.has(c)) return gh3dLowerPathMap.get(c);
-        }
-        for (const [rl, val] of gh3dLowerPathMap.entries()) {
-            if (rl.endsWith('/' + clean)) return val;
-        }
-        return null;
-    }
-
-    function classify3dGithubItem(relPath, fullPath, repoHint = '') {
-        const lower = relPath.toLowerCase();
-        const fullLower = (fullPath || relPath).toLowerCase();
-        const name = relPath.split('/').pop() || relPath;
-        if (lower.endsWith('.prefab.json') || lower.endsWith('.prefab')) {
-            return { kind: 'Prefabs', name };
-        }
-        if (lower.endsWith('.blockymodel') || lower.endsWith('.model') || lower.endsWith('.bbmodel')) {
-            return { kind: 'blockymodel', name };
-        }
-        if (lower.endsWith('.json')) {
-            if (fullLower.includes('/models/') || fullLower.startsWith('models/') || fullLower.includes('server/models/')) {
-                return { kind: 'Creatures', name: name.replace(/\.json$/i, '') };
-            }
-            if (fullLower.includes('/item/items/') || fullLower.startsWith('item/items/') || fullLower.includes('server/item/items/')) {
-                return { kind: 'Item', name: name.replace(/\.json$/i, '') };
-            }
-        }
-        return null;
-    }
-
-    async function load3dCatalogFromGithub(repoUrl) {
-        const spinner = document.getElementById('models3d-loading-spinner');
-        const listEl = document.getElementById('models3d-item-list');
-        const btnLoad = document.getElementById('btn-3d-load-gh');
-        const token = (document.getElementById('gh-token-input')?.value || sessionStorage.getItem('hycreator_gh_token') || '').trim();
-
-        if (!repoUrl || !repoUrl.trim()) {
-            showToast3D('Ingresa la URL de un repositorio de GitHub', false);
-            return;
-        }
-
-        if (spinner) spinner.classList.remove('hidden');
-        if (btnLoad) btnLoad.disabled = true;
-        if (listEl) listEl.innerHTML = '<div class="empty-list-msg">Indexando prefabs y modelos 3D desde GitHub...</div>';
-
-        try {
-            localStorage.setItem('hycreator_3d_gh_url', repoUrl.trim());
-            const parsed = parseGithubUrlWeb(repoUrl.trim());
-            const treeMap = await fetchGithubTreeMapWeb(parsed, token);
-
-            gh3dParsedRepo = parsed;
-            gh3dRepoMap = treeMap;
-            gh3dLowerPathMap = new Map();
-            gh3dItemJsonMap = new Map();
-            gh3dAllItems = [];
-
-            const repoHint = `${parsed.repo || ''} ${parsed.subpath || ''}`;
-            for (const [rel, f] of treeMap.entries()) {
-                const rl = rel.toLowerCase();
-                gh3dLowerPathMap.set(rl, { rel, f });
-                if ((rl.includes('item/items/') || rl.startsWith('items/')) && rl.endsWith('.json')) {
-                    const base = rl.split('/').pop().replace(/\.json$/i, '');
-                    if (!gh3dItemJsonMap.has(base)) gh3dItemJsonMap.set(base, { rel, f });
-                }
-                const cls = classify3dGithubItem(rel, f.path, repoHint);
-                if (!cls) continue;
-                gh3dAllItems.push({ rel, name: cls.name, kind: cls.kind, sha: f.sha, size: f.size, fullPath: f.path, isGithub3d: true });
-            }
-
-            gh3dAllItems.sort((a, b) => a.rel.localeCompare(b.rel));
-            hycreatorDataSource = 'github3d';
-            document.getElementById('btn-source-hycreator')?.classList.remove('active');
-            document.getElementById('btn-source-local')?.classList.remove('active');
-            hycreatorSelectedItem = null;
-            hycreatorCurrentPage = 1;
-            await fetchCatalogItems();
-            showToast3D(`${gh3dAllItems.length.toLocaleString()} modelos/prefabs cargados desde GitHub`, true);
-        } catch (err) {
-            console.error('[3D GitHub]', err);
-            if (listEl) listEl.innerHTML = `<div class="empty-list-msg" style="padding:16px;color:#fca5a5;">Error: ${escapeHTML(err.message)}</div>`;
-            showToast3D(err.message, false);
-        } finally {
-            if (spinner) spinner.classList.add('hidden');
-            if (btnLoad) btnLoad.disabled = false;
-        }
-    }
-
-    function buildGithub3dTree(items) {
-        const root = { childrenMap: new Map(), files: [] };
-        for (const it of items) {
-            const parts = it.rel.split('/').filter(Boolean);
-            parts.pop();
-            let curr = root;
-            let accPath = '';
-            for (const dir of parts) {
-                accPath = accPath ? `${accPath}/${dir}` : dir;
-                if (!curr.childrenMap.has(dir)) curr.childrenMap.set(dir, { name: dir, path: accPath, isFolder: true, childrenMap: new Map(), files: [] });
-                curr = curr.childrenMap.get(dir);
-            }
-            curr.files.push({ ...it, isFolder: false });
-        }
-        function toNodes(node) {
-            const folders = Array.from(node.childrenMap.values())
-                .sort((a, b) => a.name.localeCompare(b.name))
-                .map(sub => {
-                    const ch = toNodes(sub);
-                    const count = ch.reduce((acc, c) => acc + (c.isFolder ? (c.count || 0) : 1), 0);
-                    return { name: sub.name, path: sub.path, isFolder: true, count, children: ch };
-                });
-            const files = node.files.sort((a, b) => a.name.localeCompare(b.name));
-            return [...folders, ...files];
-        }
-        return toNodes(root);
-    }
-
-    async function resolveGithub3dAsset(item) {
-        const token = (document.getElementById('gh-token-input')?.value || sessionStorage.getItem('hycreator_gh_token') || '').trim();
-        const { owner, repo, ref } = gh3dParsedRepo;
-        const res = await readGithubBlobWeb({ owner, repo, sha: item.sha, path: item.fullPath, ref, name: item.name, token });
-        const content = res.content || '';
-
-        async function getTexDataOrUrl(texRelPath) {
-            const entry = findGh3dRepoEntry(texRelPath);
-            if (!entry) return null;
-            if (!token) {
-                return { dataUrl: `https://raw.githubusercontent.com/${owner}/${repo}/${ref}/${entry.f.path}`, rel: entry.rel };
-            }
-            try {
-                const blob = await readGithubBlobWeb({ owner, repo, sha: entry.f.sha, name: entry.rel, token });
-                return blob.dataUrl ? { dataUrl: blob.dataUrl, rel: entry.rel } : null;
-            } catch (_) {
-                return null;
-            }
-        }
-
-        function findAutoTextureForModelRel(modelRel) {
-            const baseNoExt = modelRel.replace(/\.[^/.]+$/, '').toLowerCase();
-            const stemNoSide = baseNoExt.replace(/(_left|_right|_l|_r|_noneck|_noshoulderpads|_noshoulders|_cutlery|_layered|_single|_alt|_v\d+|_\d+)$/i, '');
-            const baseStem = baseNoExt.split('/').pop();
-            const sideStem = stemNoSide.split('/').pop();
-            const dirPrefix = modelRel.includes('/') ? modelRel.slice(0, modelRel.lastIndexOf('/') + 1).toLowerCase() : '';
-            const parentDirPrefix = dirPrefix.replace(/[^/]+\/$/, '');
-            const isAuxMap = (rl) => /(_normal|_bump|_roughness|_metallic|_specular|_emissive|_mask|_ao|icon|preview)\.png$/i.test(rl);
-
-            const bases = (stemNoSide && stemNoSide !== baseNoExt) ? [baseNoExt, stemNoSide] : [baseNoExt];
-            for (const b of bases) {
-                const exactCandidates = [
-                    b + '_texture.png',
-                    b + '.png',
-                    b + '_active_texture.png',
-                    b + '_inactive_texture.png'
-                ];
-                for (const cand of exactCandidates) {
-                    const hit = findGh3dRepoEntry(cand);
-                    if (hit) return hit;
-                }
-            }
-
-            // Buscar en la misma carpeta archivos que compartan el prefijo del modelo (ej. Modder_Bracelet_L -> Modder_Bracelet_*.png)
-            if (dirPrefix && sideStem) {
-                const sameDirStemMatches = [];
-                for (const [rel, f] of gh3dRepoMap.entries()) {
-                    const rl = rel.toLowerCase();
-                    if (!rl.endsWith('.png') || isAuxMap(rl)) continue;
-                    if (rl.startsWith(dirPrefix) && !rl.slice(dirPrefix.length).includes('/')) {
-                        const fname = rl.slice(dirPrefix.length);
-                        if (fname.startsWith(baseStem) || fname.startsWith(sideStem)) {
-                            sameDirStemMatches.push({ rel, f, rl });
-                        }
-                    }
-                }
-                if (sameDirStemMatches.length > 0) {
-                    sameDirStemMatches.sort((a, b) => {
-                        const aGrey = a.rl.includes('greyscale') ? 1 : 0;
-                        const bGrey = b.rl.includes('greyscale') ? 1 : 0;
-                        const aTex = a.rl.includes('texture') ? 0 : 1;
-                        const bTex = b.rl.includes('texture') ? 0 : 1;
-                        return aGrey - bGrey || aTex - bTex || a.rel.localeCompare(b.rel);
-                    });
-                    return { rel: sameDirStemMatches[0].rel, f: sameDirStemMatches[0].f };
-                }
-            }
-
-            const texFolders = [
-                baseNoExt + '_textures/',
-                (stemNoSide && stemNoSide !== baseNoExt) ? (stemNoSide + '_textures/') : '',
-                dirPrefix + 'model_textures/',
-                dirPrefix + 'textures/',
-                parentDirPrefix + 'textures/',
-                parentDirPrefix + 'model_textures/'
-            ].filter(Boolean);
-            for (const tf of texFolders) {
-                const list = [];
-                for (const [rel, f] of gh3dRepoMap.entries()) {
-                    const rl = rel.toLowerCase();
-                    if (rl.endsWith('.png') && (rl.startsWith(tf) || rl.startsWith('common/' + tf)) && !isAuxMap(rl)) {
-                        list.push({ rel, f, rl });
-                    }
-                }
-                if (list.length > 0) {
-                    list.sort((a, b) => {
-                        const aStem = (a.rl.includes(sideStem) ? 0 : 1);
-                        const bStem = (b.rl.includes(sideStem) ? 0 : 1);
-                        const aGrey = a.rl.includes('greyscale') ? 1 : 0;
-                        const bGrey = b.rl.includes('greyscale') ? 1 : 0;
-                        const aS = (a.rl.includes('texture') || a.rl.includes('skin') || a.rl.includes('base')) ? 0 : 1;
-                        const bS = (b.rl.includes('texture') || b.rl.includes('skin') || b.rl.includes('base')) ? 0 : 1;
-                        return aStem - bStem || aGrey - bGrey || aS - bS || a.rel.localeCompare(b.rel);
-                    });
-                    return { rel: list[0].rel, f: list[0].f };
-                }
-            }
-            for (const b of bases) {
-                const greyHit = findGh3dRepoEntry(b + '_greyscale.png');
-                if (greyHit) return greyHit;
-            }
-            if (dirPrefix) {
-                for (const [rel, f] of gh3dRepoMap.entries()) {
-                    const rl = rel.toLowerCase();
-                    if (!rl.endsWith('.png') || isAuxMap(rl)) continue;
-                    if (rl.startsWith(dirPrefix) && !rl.slice(dirPrefix.length).includes('/')) return { rel, f };
-                }
-            }
-            return null;
-        }
-
-        function findAllAutoTexturesForModelRel(modelRel, explicitTex = null) {
-            const seen = new Set();
-            const out = [];
-            const pushEntry = (entry) => {
-                if (!entry || !entry.rel) return;
-                const key = entry.rel.toLowerCase();
-                if (seen.has(key)) return;
-                seen.add(key);
-                out.push({ name: entry.rel.split('/').pop(), path: entry.rel, f: entry.f });
-            };
-
-            if (explicitTex) pushEntry(findGh3dRepoEntry(explicitTex));
-
-            const baseNoExt = modelRel.replace(/\.[^/.]+$/, '').toLowerCase();
-            const stemNoSide = baseNoExt.replace(/(_left|_right|_l|_r|_noneck|_noshoulderpads|_noshoulders|_cutlery|_layered|_single|_alt|_v\d+|_\d+)$/i, '');
-            const singularStem = stemNoSide.replace(/s$/i, '');
-            const baseStem = baseNoExt.split('/').pop();
-            const sideStem = stemNoSide.split('/').pop();
-            const singStemName = singularStem.split('/').pop();
-            const dirPrefix = modelRel.includes('/') ? modelRel.slice(0, modelRel.lastIndexOf('/') + 1).toLowerCase() : '';
-            const parentDirPrefix = dirPrefix.replace(/[^/]+\/$/, '');
-            const isAuxMap = (rl) => /(_normal|_bump|_roughness|_metallic|_specular|_emissive|_mask|_ao|icon|preview)\.png$/i.test(rl);
-
-            const bases = Array.from(new Set([baseNoExt, stemNoSide, singularStem].filter(Boolean)));
-            for (const b of bases) {
-                for (const suf of ['_texture.png', '.png', '_active_texture.png', '_inactive_texture.png']) {
-                    pushEntry(findGh3dRepoEntry(b + suf));
-                }
-            }
-
-            if (dirPrefix && sideStem) {
-                const matches = [];
-                for (const [rel, f] of gh3dRepoMap.entries()) {
-                    const rl = rel.toLowerCase();
-                    if (!rl.endsWith('.png') || isAuxMap(rl)) continue;
-                    if (rl.startsWith(dirPrefix) && !rl.slice(dirPrefix.length).includes('/')) {
-                        const fname = rl.slice(dirPrefix.length);
-                        if (fname.startsWith(baseStem) || fname.startsWith(sideStem) || (singStemName && fname.startsWith(singStemName))) {
-                            matches.push({ rel, f, rl });
-                        }
-                    }
-                }
-                matches.sort((a, b) => {
-                    const aGrey = a.rl.includes('greyscale') ? 1 : 0;
-                    const bGrey = b.rl.includes('greyscale') ? 1 : 0;
-                    const aTex = a.rl.includes('texture') ? 0 : 1;
-                    const bTex = b.rl.includes('texture') ? 0 : 1;
-                    return aGrey - bGrey || aTex - bTex || a.rel.localeCompare(b.rel);
-                });
-                matches.forEach(m => pushEntry({ rel: m.rel, f: m.f }));
-            }
-
-            const dedicatedFolders = [
-                baseNoExt + '_textures/',
-                (stemNoSide && stemNoSide !== baseNoExt) ? (stemNoSide + '_textures/') : ''
-            ].filter(Boolean);
-            for (const tf of dedicatedFolders) {
-                const list = [];
-                for (const [rel, f] of gh3dRepoMap.entries()) {
-                    const rl = rel.toLowerCase();
-                    if (rl.endsWith('.png') && (rl.startsWith(tf) || rl.startsWith('common/' + tf)) && !isAuxMap(rl)) {
-                        list.push({ rel, f, rl });
-                    }
-                }
-                list.sort((a, b) => {
-                    const aGrey = a.rl.includes('greyscale') ? 1 : 0;
-                    const bGrey = b.rl.includes('greyscale') ? 1 : 0;
-                    return aGrey - bGrey || a.rel.localeCompare(b.rel);
-                });
-                list.forEach(m => pushEntry({ rel: m.rel, f: m.f }));
-            }
-
-            const sharedFolders = [
-                dirPrefix + 'model_textures/',
-                dirPrefix + 'textures/',
-                parentDirPrefix + 'textures/',
-                parentDirPrefix + 'model_textures/'
-            ].filter(Boolean);
-            for (const tf of sharedFolders) {
-                const list = [];
-                for (const [rel, f] of gh3dRepoMap.entries()) {
-                    const rl = rel.toLowerCase();
-                    if (rl.endsWith('.png') && (rl.startsWith(tf) || rl.startsWith('common/' + tf)) && !isAuxMap(rl)) {
-                        const fname = rl.split('/').pop();
-                        if (!sideStem || fname.startsWith(baseStem) || fname.startsWith(sideStem)) {
-                            list.push({ rel, f, rl });
-                        }
-                    }
-                }
-                list.sort((a, b) => a.rel.localeCompare(b.rel));
-                list.forEach(m => pushEntry({ rel: m.rel, f: m.f }));
-            }
-
-            // Búsqueda ampliada: cualquier PNG cuya carpeta o nombre contenga el nombre base del modelo
-            // (ej. Capes/Cape_Partners_Textures/*.png o Capes/Textures/Cape_Partners_*.png)
-            const stems = Array.from(new Set([sideStem, singStemName].filter(x => x && x.length >= 4)));
-            if (stems.length) {
-                const wide = [];
-                for (const [rel, f] of gh3dRepoMap.entries()) {
-                    const rl = rel.toLowerCase();
-                    if (!rl.endsWith('.png') || isAuxMap(rl)) continue;
-                    if (stems.some(st => rl.includes(st))) wide.push({ rel, f, rl });
-                }
-                wide.sort((a, b) => {
-                    const aGrey = a.rl.includes('greyscale') ? 1 : 0;
-                    const bGrey = b.rl.includes('greyscale') ? 1 : 0;
-                    return aGrey - bGrey || a.rel.localeCompare(b.rel);
-                });
-                wide.slice(0, 40).forEach(m => pushEntry({ rel: m.rel, f: m.f }));
-            }
-
-            for (const b of bases) {
-                pushEntry(findGh3dRepoEntry(b + '_greyscale.png'));
-            }
-
-            if (out.length === 0) {
-                const fallback = findAutoTextureForModelRel(modelRel);
-                if (fallback) pushEntry(fallback);
-            }
-            return out;
-        }
-
-        let parsedJson = null;
-        try { parsedJson = JSON.parse(content); } catch (_) {}
-
-        // --- CASO A: JSON de Criatura/Modelo/Item (Server/Models/*.json o Server/Item/Items/*.json) ---
-        if (parsedJson && !Array.isArray(parsedJson.blocks) && !Array.isArray(parsedJson.Blocks) && !Array.isArray(parsedJson.nodes) && !Array.isArray(parsedJson.elements)) {
-            // Resolver herencia Parent (ej. Bear_Grizzly_Voidtaken2 -> Bear_Grizzly)
-            const parentName = parsedJson.Parent || parsedJson.parent;
-            if (parentName && typeof parentName === 'string') {
-                const parentBase = parentName.replace(/\.json$/i, '');
-                const currentDir = item.rel.includes('/') ? item.rel.slice(0, item.rel.lastIndexOf('/')) : '';
-                const parentCandidates = [
-                    `${currentDir}/${parentBase}.json`,
-                    `Models/${parentBase}.json`,
-                    `Models/Beast/${parentBase}.json`,
-                    `Server/Models/${parentBase}.json`,
-                    `Server/Models/Beast/${parentBase}.json`,
-                    `Item/Items/${parentBase}.json`,
-                    `Server/Item/Items/${parentBase}.json`
-                ];
-                let parentEntry = null;
-                for (const pc of parentCandidates) {
-                    parentEntry = findGh3dRepoEntry(pc);
-                    if (parentEntry) break;
-                }
-                if (!parentEntry) {
-                    // Búsqueda por nombre de archivo exacto en Models/ o Item/Items/
-                    const targetJson = (parentBase + '.json').toLowerCase();
-                    for (const [rel, f] of gh3dRepoMap.entries()) {
-                        const rl = rel.toLowerCase();
-                        if (rl.endsWith('/' + targetJson) && (rl.includes('models/') || rl.includes('items/'))) {
-                            parentEntry = { rel, f };
-                            break;
-                        }
-                    }
-                }
-                if (parentEntry) {
-                    try {
-                        const pBlob = await readGithubBlobWeb({ owner, repo, sha: parentEntry.f.sha, path: parentEntry.f.path, ref, name: parentEntry.rel, token });
-                        const pData = JSON.parse(pBlob.content || '{}');
-                        if (!parsedJson.Model && !parsedJson.model && (pData.Model || pData.model)) parsedJson.Model = pData.Model || pData.model;
-                        if (!parsedJson.Texture && !parsedJson.texture && (pData.Texture || pData.texture)) parsedJson.Texture = pData.Texture || pData.texture;
-                        if (Array.isArray(pData.DefaultAttachments) && (!parsedJson.DefaultAttachments || parsedJson.DefaultAttachments.length === 0)) {
-                            parsedJson.DefaultAttachments = [...pData.DefaultAttachments];
-                        }
-                        if (pData.AnimationSets && (!parsedJson.AnimationSets || Object.keys(parsedJson.AnimationSets).length === 0)) {
-                            parsedJson.AnimationSets = { ...pData.AnimationSets };
-                        }
-                    } catch (_) {}
-                }
-            }
-
-            const modelRef = parsedJson.Model || parsedJson.model || (parsedJson.PlayerAnimationsId ? null : null);
-            if (modelRef && typeof modelRef === 'string') {
-                const modelEntry = findGh3dRepoEntry(modelRef);
-                if (modelEntry) {
-                    const mBlob = await readGithubBlobWeb({ owner, repo, sha: modelEntry.f.sha, path: modelEntry.f.path, ref, name: modelEntry.rel, token });
-                    const texRef = parsedJson.Texture || parsedJson.texture;
-                    let texRes = texRef ? await getTexDataOrUrl(texRef) : null;
-                    if (!texRes) {
-                        const autoTex = findAutoTextureForModelRel(modelEntry.rel);
-                        if (autoTex) texRes = await getTexDataOrUrl(autoTex.rel);
-                    }
-
-                    // Cargar Attachments (DefaultAttachments + 1ra opción de RandomAttachmentSets)
-                    const attachmentsToLoad = [];
-                    if (Array.isArray(parsedJson.DefaultAttachments)) {
-                        for (const att of parsedJson.DefaultAttachments) {
-                            if (att && att.Model) attachmentsToLoad.push(att);
-                        }
-                    }
-                    if (parsedJson.RandomAttachmentSets && typeof parsedJson.RandomAttachmentSets === 'object') {
-                        for (const catOptions of Object.values(parsedJson.RandomAttachmentSets)) {
-                            if (catOptions && typeof catOptions === 'object') {
-                                for (const optData of Object.values(catOptions)) {
-                                    if (optData && optData.Model) { attachmentsToLoad.push(optData); break; }
-                                }
-                            }
-                        }
-                    }
-
-                    const loadedAttachments = (await Promise.all(attachmentsToLoad.map(async (att) => {
-                        try {
-                            const attModelEntry = findGh3dRepoEntry(att.Model);
-                            if (!attModelEntry) return null;
-                            const [attModelBlob, attTexRes] = await Promise.all([
-                                readGithubBlobWeb({ owner, repo, sha: attModelEntry.f.sha, path: attModelEntry.f.path, ref, name: attModelEntry.rel, token }),
-                                att.Texture ? getTexDataOrUrl(att.Texture) : Promise.resolve(null)
-                            ]);
-                            let finalAttTex = attTexRes;
-                            if (!finalAttTex) {
-                                const autoAttTex = findAutoTextureForModelRel(attModelEntry.rel);
-                                if (autoAttTex) finalAttTex = await getTexDataOrUrl(autoAttTex.rel);
-                            }
-                            if (attModelBlob && attModelBlob.content) {
-                                return {
-                                    modelRel: att.Model,
-                                    modelContent: attModelBlob.content,
-                                    textureDataUrl: finalAttTex ? finalAttTex.dataUrl : null,
-                                    texturePath: att.Texture || (finalAttTex ? finalAttTex.rel : null)
-                                };
-                            }
-                        } catch (_) {}
-                        return null;
-                    }))).filter(Boolean);
-
-                    // Extraer AnimationSets
-                    const animations = [];
-                    if (parsedJson.AnimationSets && typeof parsedJson.AnimationSets === 'object') {
-                        for (const [setName, setData] of Object.entries(parsedJson.AnimationSets)) {
-                            if (setData && Array.isArray(setData.Animations)) {
-                                for (const animItem of setData.Animations) {
-                                    if (animItem && animItem.Animation) {
-                                        animations.push({ name: setName, path: animItem.Animation, speed: animItem.Speed || 1 });
-                                        break;
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    let defaultAnimContent = null;
-                    let defaultAnimName = null;
-                    const idleEntry = animations.find(a => a.name.toLowerCase() === 'idle') || animations[0];
-                    if (idleEntry) {
-                        const animRepoEntry = findGh3dRepoEntry(idleEntry.path);
-                        if (animRepoEntry) {
-                            try {
-                                const aBlob = await readGithubBlobWeb({ owner, repo, sha: animRepoEntry.f.sha, path: animRepoEntry.f.path, ref, name: animRepoEntry.rel, token });
-                                if (aBlob && aBlob.content) {
-                                    defaultAnimContent = aBlob.content;
-                                    defaultAnimName = idleEntry.name;
-                                }
-                            } catch (_) {}
-                        }
-                    }
-
-                    return {
-                        kind: 'blockymodel',
-                        rel_path: item.rel,
-                        referencedModelRel: modelRef,
-                        modelContent: mBlob.content,
-                        content: mBlob.content,
-                        size_bytes: item.size || (mBlob.content || '').length,
-                        textureDataUrl: texRes ? texRes.dataUrl : null,
-                        texturePath: texRes ? texRes.rel : null,
-                        attachments: loadedAttachments,
-                        animations,
-                        defaultAnimContent,
-                        defaultAnimName
-                    };
-                }
-            }
-
-            // Si es un Item con Icon pero sin Model 3D
-            const iconRef = parsedJson.Icon || parsedJson.icon;
-            if (iconRef && typeof iconRef === 'string') {
-                const iconRes = await getTexDataOrUrl(iconRef);
-                if (iconRes && iconRes.dataUrl) {
-                    return {
-                        kind: 'item_icon',
-                        rel_path: item.rel,
-                        iconDataUrl: iconRes.dataUrl,
-                        size_bytes: item.size || content.length
-                    };
-                }
-            }
-        }
-
-        // --- CASO B: Archivo directo (.prefab.json, .blockymodel, .bbmodel) ---
-        let textureDataUrl = null;
-        let texturePath = null;
-        let parsedKind = item.kind === 'Prefabs' ? 'prefab' : 'blockymodel';
-        let finalContent = content;
-        let explicitTexPath = null;
-        if (parsedJson) {
-            if (!parsedJson.blocks && Array.isArray(parsedJson.Blocks)) {
-                parsedJson.blocks = parsedJson.Blocks;
-                finalContent = JSON.stringify(parsedJson);
-            }
-            if (typeof (parsedJson.Texture || parsedJson.texture) === 'string') {
-                explicitTexPath = (parsedJson.Texture || parsedJson.texture).replace(/\\/g, '/').toLowerCase();
-            }
-            if (Array.isArray(parsedJson.blocks)) parsedKind = 'prefab';
-            else if (Array.isArray(parsedJson.nodes)) parsedKind = 'blockymodel';
-            else if (Array.isArray(parsedJson.elements)) parsedKind = 'blockbench';
-        }
-
-        let availableTextures = [];
-        if (parsedKind !== 'prefab') {
-            const texList = findAllAutoTexturesForModelRel(item.rel, explicitTexPath);
-            availableTextures = await Promise.all(texList.map(async (t) => {
-                if (!token && t.f && t.f.path) {
-                    return {
-                        name: t.name,
-                        path: t.path,
-                        dataUrl: `https://raw.githubusercontent.com/${owner}/${repo}/${ref}/${t.f.path}`
-                    };
-                }
-                return { name: t.name, path: t.path, f: t.f, dataUrl: null };
-            }));
-            const firstTex = availableTextures[0];
-            if (firstTex) {
-                if (firstTex.dataUrl) {
-                    textureDataUrl = firstTex.dataUrl;
-                    texturePath = firstTex.path;
-                } else {
-                    const texRes = await getTexDataOrUrl(firstTex.path);
-                    if (texRes) {
-                        firstTex.dataUrl = texRes.dataUrl;
-                        textureDataUrl = texRes.dataUrl;
-                        texturePath = texRes.rel;
-                    }
-                }
-            }
-        }
-
-        // Buscar animaciones .blockyanim asociadas en el repositorio GitHub
-        const animations = [];
-        let defaultAnimContent = null;
-        let defaultAnimName = null;
-        if (parsedKind === 'blockymodel') {
-            const parts = item.rel.split('/').filter(Boolean);
-            let animSearchPrefix = '';
-            if (parts.length >= 2) {
-                const modelsIdx = parts.map(p => p.toLowerCase()).lastIndexOf('models');
-                const baseParts = modelsIdx > 0 ? parts.slice(0, modelsIdx) : parts.slice(0, -1);
-                animSearchPrefix = baseParts.join('/').toLowerCase() + '/';
-            }
-            for (const [rel, f] of gh3dRepoMap.entries()) {
-                const rl = rel.toLowerCase();
-                if (!rl.endsWith('.blockyanim')) continue;
-                if (!animSearchPrefix || rl.startsWith(animSearchPrefix)) {
-                    const animName = rel.split('/').pop().replace(/\.blockyanim$/i, '');
-                    animations.push({ name: animName, path: rel, fullPath: f.path, sha: f.sha, speed: 1 });
-                    if (animations.length >= 50) break;
-                }
-            }
-            animations.sort((a, b) => a.name.localeCompare(b.name));
-            const idleEntry = animations.find(a => a.name.toLowerCase().includes('idle')) || animations[0];
-            if (idleEntry) {
-                try {
-                    const animBlob = await readGithubBlobWeb({
-                        owner: gh3dParsedRepo.owner,
-                        repo: gh3dParsedRepo.repo,
-                        sha: idleEntry.sha,
-                        path: idleEntry.fullPath,
-                        ref: gh3dParsedRepo.ref,
-                        name: idleEntry.path,
-                        token
-                    });
-                    if (animBlob && animBlob.content) {
-                        defaultAnimContent = animBlob.content;
-                        defaultAnimName = idleEntry.name;
-                    }
-                } catch (_) {}
-            }
-        }
-
-        let blockTextures = {};
-        if (parsedKind === 'prefab') {
-            try {
-                const parsedPrefab = JSON.parse(finalContent);
-                blockTextures = await resolveGithubPrefabBlockTextures(parsedPrefab, token);
-            } catch (_) {}
-        }
-
-        return {
-            rel_path: item.rel,
-            kind: parsedKind,
-            format: item.name.endsWith('.prefab.json') ? '.prefab.json' : ('.' + getExt(item.name)),
-            content: finalContent,
-            modelContent: parsedKind !== 'prefab' ? finalContent : null,
-            prefabContent: parsedKind === 'prefab' ? finalContent : null,
-            blockTextures,
-            size_bytes: item.size || finalContent.length,
-            textureDataUrl,
-            texturePath,
-            availableTextures,
-            attachments: [],
-            animations,
-            defaultAnimContent,
-            defaultAnimName
-        };
-    }
-
-    async function resolveGithubPrefabBlockTextures(prefabJson, token) {
-        const rawBlocks = prefabJson?.blocks || prefabJson?.Blocks || [];
-        if (!Array.isArray(rawBlocks) || rawBlocks.length === 0 || !gh3dParsedRepo) return {};
-
-        const blockCounts = new Map();
-        for (const b of rawBlocks) {
-            const bName = b && (b.name || b.id || b.type || b.block);
-            if (bName) blockCounts.set(bName, (blockCounts.get(bName) || 0) + 1);
-        }
-        const topBlocks = Array.from(blockCounts.entries())
-            .sort((a, b) => b[1] - a[1])
-            .slice(0, 200)
-            .map(([name]) => name);
-
-        const { owner, repo, ref } = gh3dParsedRepo;
-        const repoKey = `${owner}/${repo}@${ref}::v5::`;
-
-        function findRepoEntry(relPath) {
-            return findGh3dRepoEntry(relPath);
-        }
-
-        async function getTexUrl(relPath) {
-            const entry = findRepoEntry(relPath);
-            if (!entry) return null;
-            if (!token) {
-                return `https://raw.githubusercontent.com/${owner}/${repo}/${ref}/${entry.f.path}`;
-            }
-            try {
-                const blob = await readGithubBlobWeb({ owner, repo, sha: entry.f.sha, path: entry.f.path, ref, name: entry.rel, token });
-                return blob.dataUrl || null;
-            } catch (_) {
-                return null;
-            }
-        }
-
-        // Herencia completa de BlockType: Parent -> Parent -> ... (el hijo sobrescribe al padre; objetos se fusionan, arrays se reemplazan)
-        const _itemJsonCache = new Map();
-        function _isPlainObj(v) { return v && typeof v === 'object' && !Array.isArray(v); }
-        function _deepMerge(base, over) {
-            const out = { ...base };
-            for (const k of Object.keys(over || {})) {
-                out[k] = (_isPlainObj(out[k]) && _isPlainObj(over[k])) ? _deepMerge(out[k], over[k]) : over[k];
-            }
-            return out;
-        }
-        function _readItemJson(entry) {
-            let pr = _itemJsonCache.get(entry.rel);
-            if (!pr) {
-                pr = readGithubBlobWeb({ owner, repo, sha: entry.f.sha, path: entry.f.path, ref, name: entry.rel, token })
-                    .then(blob => JSON.parse(blob.content || '{}'))
-                    .catch(() => ({}));
-                _itemJsonCache.set(entry.rel, pr);
-            }
-            return pr;
-        }
-        async function loadMergedBlockType(entry, depth = 0, seen = new Set()) {
-            if (!entry || depth > 8 || seen.has(entry.rel)) return null;
-            seen.add(entry.rel);
-            const data = await _readItemJson(entry);
-            let bt = data.BlockType || null;
-            const parentId = data.Parent || data.parent;
-            if (parentId) {
-                const parentBase = String(parentId).replace(/\.json$/i, '').split('/').pop().toLowerCase();
-                const pEntry = gh3dItemJsonMap.get(parentBase);
-                if (pEntry) {
-                    const pbt = await loadMergedBlockType(pEntry, depth + 1, seen);
-                    if (pbt) bt = _deepMerge(pbt, bt || {});
-                }
-            }
-            return bt;
-        }
-
-        const result = {};
-        await Promise.all(topBlocks.map(async (blockName) => {
-            const cacheKey = repoKey + blockName;
-            if (gh3dBlockTexCache.has(cacheKey)) {
-                result[blockName] = gh3dBlockTexCache.get(cacheKey);
-                return;
-            }
-
-            const cleanName = String(blockName).replace(/^\*/, '').split('|')[0].split(':')[0];
-            const lower = cleanName.toLowerCase();
-            let dataUrl = null;
-            let faces = null;
-            let tint = null;
-            let drawType = null;
-            let color = null;
-            let hitboxType = null;
-            let hitboxSize = null; // {x, y, z} en unidades de bloque
-            let hitboxOffset = null; // {x, y, z} offset de la hitbox respecto al origen del bloque
-            let customModelContent = null;
-            let customModelScale = 1.0;
-
-            // 1. Buscar definición JSON del bloque en Item/Items/
-            let itemEntry = gh3dItemJsonMap.get(lower);
-            if (!itemEntry) {
-                const parts = cleanName.split('_');
-                for (let len = Math.min(parts.length - 1, 3); len >= 2 && !itemEntry; len--) {
-                    itemEntry = gh3dItemJsonMap.get(parts.slice(0, len).join('_').toLowerCase());
-                }
-            }
-            if (itemEntry) {
-                try {
-                    const bt = await loadMergedBlockType(itemEntry);
-
-                    if (bt) {
-                        color = bt.TextureComputedColor || bt.ParticleColor || null;
-                        drawType = bt.DrawType || null;
-                        hitboxType = bt.HitboxType || null;
-
-                        // Leer tamaño y offset de hitbox si existe (para slabs, escaleras, etc.)
-                        if (bt.Hitbox && typeof bt.Hitbox === 'object') {
-                            const hb = bt.Hitbox;
-                            if (hb.Size && typeof hb.Size === 'object') {
-                                hitboxSize = { x: hb.Size.x || 1, y: hb.Size.y || 1, z: hb.Size.z || 1 };
-                            }
-                            if (hb.Offset && typeof hb.Offset === 'object') {
-                                hitboxOffset = { x: hb.Offset.x || 0, y: hb.Offset.y || 0, z: hb.Offset.z || 0 };
-                            }
-                        } else if (bt.HitboxSize && typeof bt.HitboxSize === 'object') {
-                            hitboxSize = { x: bt.HitboxSize.x || 1, y: bt.HitboxSize.y || 1, z: bt.HitboxSize.z || 1 };
-                        }
-                        if (Array.isArray(bt.Tint) && bt.Tint[0]) tint = bt.Tint[0];
-                        else if (typeof bt.Tint === 'string') tint = bt.Tint;
-                        else if (Array.isArray(bt.TintUp) && bt.TintUp[0]) tint = bt.TintUp[0];
-                        else if (typeof bt.TintUp === 'string') tint = bt.TintUp;
-
-                        if (bt.CustomModelTexture && Array.isArray(bt.CustomModelTexture) && bt.CustomModelTexture[0]?.Texture) {
-                            dataUrl = await getTexUrl(bt.CustomModelTexture[0].Texture);
-                        }
-
-                        let cmEntry = null;
-                        if (bt.CustomModel && typeof bt.CustomModel === 'string') {
-                            if (typeof bt.CustomModelScale === 'number' && bt.CustomModelScale > 0) {
-                                customModelScale = bt.CustomModelScale;
-                            }
-                            cmEntry = findRepoEntry(bt.CustomModel);
-                            if (cmEntry) {
-                                try {
-                                    const cmBlob = await readGithubBlobWeb({ owner, repo, sha: cmEntry.f.sha, path: cmEntry.f.path, ref, name: cmEntry.rel, token });
-                                    if (cmBlob && cmBlob.content) customModelContent = cmBlob.content;
-                                } catch (_) {}
-                            }
-                        }
-
-                        const texObj = Array.isArray(bt.Textures) ? bt.Textures[0] : (bt.Textures && typeof bt.Textures === 'object' ? bt.Textures : null);
-                        if (!dataUrl && texObj) {
-                            const allPath = texObj.All || null;
-                            const upPath = texObj.Top || texObj.Up || texObj.UpDown || null;
-                            const downPath = texObj.Bottom || texObj.Down || texObj.UpDown || null;
-                            const sideGeneric = texObj.Sides || texObj.Side || null;
-                            // Hytale: East = +X, West = -X, South = +Z, North = -Z
-                            const rawSides = {
-                                east: texObj.East || sideGeneric,
-                                west: texObj.West || sideGeneric,
-                                south: texObj.South || texObj.Back || sideGeneric,
-                                north: texObj.North || texObj.Front || sideGeneric
-                            };
-                            const anySide = rawSides.south || rawSides.north || rawSides.east || rawSides.west || allPath;
-                            const sidePaths = {
-                                east: rawSides.east || anySide, west: rawSides.west || anySide,
-                                south: rawSides.south || anySide, north: rawSides.north || anySide
-                            };
-                            const distinctSides = new Set(Object.values(sidePaths).filter(Boolean));
-                            const topPath = upPath || allPath || anySide;
-                            const bottomPath = downPath || allPath || anySide;
-                            if (distinctSides.size > 1 || (topPath && anySide && topPath !== anySide)) {
-                                const wanted = new Set([topPath, bottomPath, ...distinctSides].filter(Boolean));
-                                const urlMap = new Map();
-                                await Promise.all(Array.from(wanted).map(async (pth) => { urlMap.set(pth, await getTexUrl(pth)); }));
-                                const u = (pth) => (pth ? urlMap.get(pth) : null) || null;
-                                const sidesUrl = u(sidePaths.south) || u(sidePaths.north) || u(sidePaths.east) || u(sidePaths.west);
-                                const topUrl = u(topPath);
-                                if (topUrl || sidesUrl) {
-                                    dataUrl = sidesUrl || topUrl;
-                                    faces = {
-                                        top: topUrl || sidesUrl,
-                                        sides: sidesUrl || topUrl,
-                                        bottom: u(bottomPath) || sidesUrl || topUrl,
-                                        east: u(sidePaths.east) || sidesUrl || topUrl,
-                                        west: u(sidePaths.west) || sidesUrl || topUrl,
-                                        south: u(sidePaths.south) || sidesUrl || topUrl,
-                                        north: u(sidePaths.north) || sidesUrl || topUrl,
-                                        perFace: distinctSides.size > 1
-                                    };
-                                }
-                            } else {
-                                const texPath = allPath || anySide || topPath || bottomPath;
-                                if (texPath) dataUrl = await getTexUrl(texPath);
-                            }
-                        }
-
-                        if (!dataUrl && cmEntry) {
-                            const cmBase = cmEntry.rel.replace(/\.[^/.]+$/, '').toLowerCase();
-                            const cmDir = cmEntry.rel.includes('/') ? cmEntry.rel.slice(0, cmEntry.rel.lastIndexOf('/') + 1).toLowerCase() : '';
-                            for (const ac of [cmBase + '_texture.png', cmBase + '.png', cmBase + '_greyscale.png']) {
-                                const u = await getTexUrl(ac);
-                                if (u) { dataUrl = u; break; }
-                            }
-                            if (!dataUrl && cmDir) {
-                                for (const [rl, val] of gh3dLowerPathMap.entries()) {
-                                    if (rl.startsWith(cmDir) && rl.endsWith('.png') && !/(_normal|_bump|_roughness|_metallic|_specular|_emissive|_mask|_ao|icon|preview)\.png$/i.test(rl)) {
-                                        dataUrl = await getTexUrl(val.rel);
-                                        if (dataUrl) break;
-                                    }
-                                }
-                            }
-                        }
-                    }
-                } catch (_) {}
-            }
-
-            // 2. Fallback directo en BlockTextures/
-            if (!dataUrl) {
-                const directCandidates = [
-                    `BlockTextures/${cleanName}.png`,
-                    `BlockTextures/${cleanName}_Side.png`,
-                    `BlockTextures/${cleanName}_All.png`,
-                    `Blocks/${cleanName}.png`,
-                    `Plants/${cleanName}.png`,
-                    `Foliage/${cleanName}.png`
-                ];
-                const parts = cleanName.split('_');
-                if (parts.length > 2) {
-                    const base = parts.slice(0, 2).join('_');
-                    directCandidates.push(`BlockTextures/${base}.png`, `BlockTextures/${base}_Side.png`);
-                }
-                for (const c of directCandidates) {
-                    const url = await getTexUrl(c);
-                    if (url) { dataUrl = url; break; }
-                }
-            }
-
-            const info = { dataUrl, faces, tint, drawType, color, hitboxType, hitboxSize, hitboxOffset, customModelContent, customModelScale };
-            gh3dBlockTexCache.set(cacheKey, info);
-            result[blockName] = info;
-        }));
-        return result;
-    }
-
     // Cargar información inicial y catálogo
     async function loadHyCreatorInfoAndCatalog() {
-        const gh3dInput = document.getElementById('models3d-gh-url');
-        const btnLoadGh3d = document.getElementById('btn-3d-load-gh');
-        const ghRightInput = document.getElementById('gh-right-url');
-        if (gh3dInput && btnLoadGh3d && !btnLoadGh3d.dataset.bound) {
-            btnLoadGh3d.dataset.bound = '1';
-            const rightVal = (ghRightInput?.value || '').trim();
-            const savedUrl = localStorage.getItem('hycreator_3d_gh_url');
-            if (rightVal) {
-                gh3dInput.value = rightVal;
-                gh3dInput.dataset.syncedFromRight = rightVal;
-            } else if (savedUrl) {
-                gh3dInput.value = savedUrl;
-            }
-            gh3dInput.addEventListener('input', () => {
-                const cur = gh3dInput.value.trim();
-                gh3dInput.dataset.userEdited = (cur && cur !== (gh3dInput.dataset.syncedFromRight || '')) ? '1' : '';
-            });
-            if (ghRightInput && !ghRightInput.dataset.bound3dSync) {
-                ghRightInput.dataset.bound3dSync = '1';
-                ghRightInput.addEventListener('input', () => {
-                    const nextRight = ghRightInput.value.trim();
-                    if (!gh3dInput.dataset.userEdited || !gh3dInput.value.trim()) {
-                        gh3dInput.value = nextRight;
-                        gh3dInput.dataset.syncedFromRight = nextRight;
-                    }
-                });
-            }
-            btnLoadGh3d.addEventListener('click', () => load3dCatalogFromGithub(gh3dInput.value));
-            gh3dInput.addEventListener('keydown', (e) => {
-                if (e.key === 'Enter') load3dCatalogFromGithub(gh3dInput.value);
-            });
-        } else if (gh3dInput && ghRightInput) {
-            const rightVal = ghRightInput.value.trim();
-            if (rightVal && (!gh3dInput.dataset.userEdited || !gh3dInput.value.trim())) {
-                gh3dInput.value = rightVal;
-                gh3dInput.dataset.syncedFromRight = rightVal;
-            }
-        }
         const spinner = document.getElementById('models3d-loading-spinner');
         if (spinner) spinner.classList.remove('hidden');
 
@@ -8751,40 +7959,6 @@ document.addEventListener('DOMContentLoaded', () => {
         if (spinner) spinner.classList.remove('hidden');
 
         try {
-            if (!isElectron && gh3dAllItems.length === 0) {
-                if (paginationWrap) paginationWrap.style.display = 'none';
-                countLabel.textContent = '0 elementos';
-                itemList.innerHTML = '<div class="empty-list-msg" style="padding:16px;text-align:center;">Pega arriba la URL de un repositorio de GitHub y presiona <strong>Cargar</strong> para ver la lista de Prefabs y Modelos 3D.<br><br>También puedes usar <strong>Abrir 3D...</strong> o arrastrar un archivo al visor.</div>';
-                return;
-            }
-            if (hycreatorDataSource === 'github3d') {
-                const term = (hycreatorSearchTerm || '').toLowerCase();
-                const kind = (hycreatorActiveCategory || 'Todos').toLowerCase();
-                const filtered = gh3dAllItems.filter(it => {
-                    const matchTerm = !term || it.rel.toLowerCase().includes(term) || it.name.toLowerCase().includes(term);
-                    const matchCat = kind === 'todos' || it.kind.toLowerCase() === kind;
-                    return matchTerm && matchCat;
-                });
-                hycreatorTotalItems = filtered.length;
-                countLabel.textContent = `${hycreatorTotalItems.toLocaleString()} elementos`;
-
-                if (hycreatorViewMode === 'tree') {
-                    if (paginationWrap) paginationWrap.style.display = 'none';
-                    const treeNodes = buildGithub3dTree(filtered);
-                    renderCatalogTree(itemList, treeNodes);
-                } else {
-                    if (paginationWrap) paginationWrap.style.display = 'flex';
-                    const totalPages = Math.max(1, Math.ceil(hycreatorTotalItems / 40));
-                    if (hycreatorCurrentPage > totalPages) hycreatorCurrentPage = 1;
-                    const start = (hycreatorCurrentPage - 1) * 40;
-                    hycreatorCatalogItems = filtered.slice(start, start + 40);
-                    renderCatalogList(itemList);
-                    pageIndicator.textContent = `Pág. ${hycreatorCurrentPage} de ${totalPages}`;
-                    btnPrev.disabled = hycreatorCurrentPage <= 1;
-                    btnNext.disabled = hycreatorCurrentPage >= totalPages;
-                }
-                return;
-            }
             if (hycreatorViewMode === 'tree' && hycreatorDataSource === 'hycreator' && isElectron && window.electronAPI.hycreatorGetCatalogTree) {
                 // MODO ÁRBOL DE CARPETAS (Sin paginación, navegación jerárquica fluida)
                 if (paginationWrap) paginationWrap.style.display = 'none';
@@ -9050,9 +8224,7 @@ document.addEventListener('DOMContentLoaded', () => {
         try {
             let assetData = null;
             let resolved = null;
-            if (item && item.isGithub3d) {
-                resolved = await resolveGithub3dAsset(item);
-            } else if (isElectron && window.electronAPI.hycreatorResolveModel) {
+            if (isElectron && window.electronAPI.hycreatorResolveModel) {
                 const workingDir = hycreatorDataSource === 'local' ? (leftFolderPath || rightFolderPath || '') : null;
                 const chObj = hycreatorInfo?.channels && hycreatorInfo.channels[hycreatorActiveChannel];
                 resolved = await window.electronAPI.hycreatorResolveModel({
@@ -9085,164 +8257,6 @@ document.addEventListener('DOMContentLoaded', () => {
             if (threeModelGroup) clearThreeGroup(threeModelGroup);
         } finally {
             if (loader) loader.classList.add('hidden');
-        }
-    }
-
-    // ---- Texturas ligadas al blockymodel + modo de jerarquía (capas) ----
-    // 'legacy': los hijos heredan el offset de la forma del padre. 'pivot': los hijos cuelgan del pivote del hueso.
-    let hyHierarchyMode = 'legacy';
-
-    function isCapeModel(resolved, item) {
-        const txt = ((resolved && (resolved.referencedModelRel || resolved.rel_path)) || '') + ' ' + ((item && (item.rel || item.name)) || '');
-        return /cape|cloak|capa/i.test(txt);
-    }
-
-    async function ensureTextureData(resolved, t) {
-        if (t.dataUrl) return t.dataUrl;
-        if (!t.f || !gh3dParsedRepo) return null;
-        try {
-            const token = (document.getElementById('gh-token-input')?.value || sessionStorage.getItem('hycreator_gh_token') || '').trim();
-            const blob = await readGithubBlobWeb({
-                owner: gh3dParsedRepo.owner,
-                repo: gh3dParsedRepo.repo,
-                sha: t.f.sha,
-                path: t.f.path,
-                ref: gh3dParsedRepo.ref,
-                name: t.path,
-                token
-            });
-            if (blob && blob.dataUrl) { t.dataUrl = blob.dataUrl; return t.dataUrl; }
-        } catch (_) {}
-        return null;
-    }
-
-    function rerenderBlockyKeepingCamera(resolved, texUrl) {
-        if (!resolved || !resolved.modelContent) return;
-        const savedDist = threeDistance;
-        const savedRot = { ...threeRotation };
-        const savedTarget = threeCameraTarget ? threeCameraTarget.clone() : null;
-        try {
-            const data = JSON.parse(resolved.modelContent);
-            clearThreeGroup(threeModelGroup);
-            threeModelGroup.position.set(0, 0, 0);
-            window._hyKeepCamera = true;
-            renderBlockyModel(data, texUrl, resolved.attachments || []);
-            threeDistance = savedDist;
-            threeRotation = savedRot;
-            if (savedTarget && threeCameraTarget) threeCameraTarget.copy(savedTarget);
-            updateCameraPosition();
-        } catch (_) { window._hyKeepCamera = false; }
-    }
-
-    function setupModelTextureList(resolved, item) {
-        window._hyKeepCamera = false;
-        const group = document.getElementById('models3d-texture-controls');
-        const btn = document.getElementById('btn-texture-list');
-        const panel = document.getElementById('texture-list-panel');
-        const countEl = document.getElementById('label-texture-count');
-        const pivotBtn = document.getElementById('btn-3d-pivot-mode');
-        const isModel = !!(resolved && resolved.modelContent);
-
-        // Botón de capas: por defecto usa modo inteligente ('legacy': box/quad heredan offset, 'none' no)
-        // para que Cape1->Cape2->Cape3 encajen borde con borde sin solaparse, y Chest ('none') no desplace el cuello.
-        if (pivotBtn) {
-            const showPivot = isModel && isCapeModel(resolved, item);
-            hyHierarchyMode = 'legacy';
-            pivotBtn.classList.toggle('hidden', !showPivot);
-            pivotBtn.classList.toggle('active', hyHierarchyMode === 'pivot');
-            pivotBtn.onclick = () => {
-                hyHierarchyMode = hyHierarchyMode === 'pivot' ? 'legacy' : 'pivot';
-                pivotBtn.classList.toggle('active', hyHierarchyMode === 'pivot');
-                rerenderBlockyKeepingCamera(resolved, resolved.textureDataUrl);
-            };
-        }
-
-        if (!group || !btn || !panel) return;
-        const avail = (resolved && Array.isArray(resolved.availableTextures)) ? resolved.availableTextures : [];
-        panel.classList.add('hidden');
-        btn.classList.remove('active');
-        panel.innerHTML = '';
-        if (!isModel || avail.length < 1) {
-            group.classList.add('hidden');
-            return;
-        }
-        group.classList.remove('hidden');
-        countEl.textContent = String(avail.length);
-
-        const thumbs = [];
-        const markActive = () => {
-            panel.querySelectorAll('.tex-item').forEach((el, i) => {
-                el.classList.toggle('active', avail[i].path === resolved.texturePath);
-            });
-            const cur = avail.find(t => t.path === resolved.texturePath);
-            btn.title = cur ? `Textura: ${cur.name} (clic para ver la lista)` : 'Lista de texturas ligadas a este modelo';
-        };
-
-        const title = document.createElement('div');
-        title.className = 'tex-list-title';
-        title.textContent = `Texturas del modelo (${avail.length})`;
-        panel.appendChild(title);
-
-        avail.forEach((t, idx) => {
-            const row = document.createElement('button');
-            row.type = 'button';
-            row.className = 'tex-item';
-            const img = document.createElement('img');
-            img.className = 'tex-thumb';
-            img.alt = '';
-            if (t.dataUrl) img.src = t.dataUrl;
-            const meta = document.createElement('div');
-            meta.className = 'tex-meta';
-            const nm = document.createElement('span');
-            nm.className = 'tex-name';
-            nm.textContent = (t.name || t.path || `Textura ${idx + 1}`).replace(/\.png$/i, '');
-            const fd = document.createElement('span');
-            fd.className = 'tex-folder';
-            fd.textContent = (t.path || '').split('/').slice(0, -1).slice(-2).join('/');
-            meta.append(nm, fd);
-            row.append(img, meta);
-            row.title = t.path || t.name || '';
-            row.onclick = async (ev) => {
-                ev.stopPropagation();
-                const url = await ensureTextureData(resolved, t);
-                if (!url) return;
-                resolved.textureDataUrl = url;
-                resolved.texturePath = t.path;
-                markActive();
-                rerenderBlockyKeepingCamera(resolved, url);
-            };
-            panel.appendChild(row);
-            thumbs.push({ t, img });
-        });
-        markActive();
-
-        const loadThumbs = async () => {
-            for (const { t, img } of thumbs) {
-                if (img.src) continue;
-                const url = await ensureTextureData(resolved, t);
-                if (url) img.src = url;
-            }
-        };
-
-        btn.onclick = (ev) => {
-            ev.stopPropagation();
-            const opening = panel.classList.contains('hidden');
-            panel.classList.toggle('hidden', !opening);
-            btn.classList.toggle('active', opening);
-            if (opening) loadThumbs();
-        };
-        panel.onclick = (ev) => ev.stopPropagation();
-
-        if (!window._hyTexOutsideBound) {
-            window._hyTexOutsideBound = true;
-            document.addEventListener('click', () => {
-                const pn = document.getElementById('texture-list-panel');
-                const bt = document.getElementById('btn-texture-list');
-                if (pn && !pn.classList.contains('hidden')) {
-                    pn.classList.add('hidden');
-                    if (bt) bt.classList.remove('active');
-                }
-            });
         }
     }
 
@@ -9294,8 +8308,6 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         }
 
-        setupModelTextureList(resolved, item);
-
         try {
             if (resolved.kind === 'blockymodel' && resolved.modelContent) {
                 const data = JSON.parse(resolved.modelContent);
@@ -9312,7 +8324,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 const data = JSON.parse(resolved.modelContent);
                 if (data.blocks) renderPrefabVoxel(data, resolved.blockTextures);
                 else if (data.nodes) renderBlockyModel(data, resolved.textureDataUrl);
-                else if (data.elements) renderBlockbench(data);
                 else renderGenericBox(item.name);
             } else if (resolved.kind === 'generic_json' && resolved.originalItem) {
                 // Para JSON de animación u otros sin modelo directo,
@@ -9393,21 +8404,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Renderizar Prefab Voxel con tamaño exacto (1.0 x 1.0 x 1.0) y texturas oficiales
     function renderPrefabVoxel(prefab, blockTextures = {}) {
-        const rawBlocks = prefab.blocks || prefab.Blocks || [];
-        if (!Array.isArray(rawBlocks) || rawBlocks.length === 0) {
-            showNoModelPlaceholder(hycreatorSelectedItem?.name || 'Prefab', 'prefab_sin_bloques');
-            return;
-        }
-        const blocks = rawBlocks.map(b => ({
-            ...b,
-            name: b.name || b.id || b.type || b.block || 'Stone',
-            x: Number(b.x ?? 0),
-            y: Number(b.y ?? 0),
-            z: Number(b.z ?? 0),
-            // Rotación: valor de 6 bits (yaw | pitch<<2 | roll<<4). Filler != 0 = celda secundaria de un bloque multi-celda
-            rotation: Number(b.rotation ?? b.Rotation ?? 0) || 0,
-            filler: Number(b.filler ?? b.Filler ?? 0) || 0
-        }));
+        const blocks = prefab.blocks || [];
+        if (blocks.length === 0) return;
 
         // Omitir bloques de aire o vacíos para que las habitaciones, interiores y ventanas sean visibles
         function isAirOrEmptyBlock(name) {
@@ -9436,9 +8434,6 @@ document.addEventListener('DOMContentLoaded', () => {
             if (b.y > maxY) maxY = b.y;
             if (b.z < minZ) minZ = b.z;
             if (b.z > maxZ) maxZ = b.z;
-
-            // Los filler son celdas extra de bloques grandes (puertas, camas, props): el modelo se dibuja una sola vez en el bloque base
-            if (b.filler) continue;
 
             countMap.set(b.name, (countMap.get(b.name) || 0) + 1);
 
@@ -9539,28 +8534,15 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!window._hyThreeTextureCache) window._hyThreeTextureCache = new Map();
         const texCache = window._hyThreeTextureCache;
 
-        function getOrCreateTexture(dataUrl, fallbackHex) {
+        function getOrCreateTexture(dataUrl) {
             let tex = texCache.get(dataUrl);
             if (!tex) {
                 const img = new Image();
-                img.crossOrigin = 'anonymous';
                 tex = new THREE.Texture(img);
                 tex.magFilter = THREE.NearestFilter;
                 tex.minFilter = THREE.NearestFilter;
                 if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
                 img.onload = () => { tex.needsUpdate = true; };
-                // Si la imagen no carga (404, CORS, ruta mal escrita) usar un color liso en vez de dejar el bloque negro
-                img.onerror = () => {
-                    const c = document.createElement('canvas');
-                    c.width = c.height = 2;
-                    const g = c.getContext('2d');
-                    const hex = (typeof fallbackHex === 'number') ? fallbackHex : 0x8a6a4a;
-                    g.fillStyle = '#' + (hex >>> 0).toString(16).padStart(6, '0');
-                    g.fillRect(0, 0, 2, 2);
-                    tex.image = c;
-                    tex.userData.failed = true;
-                    tex.needsUpdate = true;
-                };
                 img.src = dataUrl;
                 texCache.set(dataUrl, tex);
             }
@@ -9585,8 +8567,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     map: tex,
                     roughness: 0.65,
                     metalness: 0.1,
-                    alphaTest: 0.35,
-                    transparent: false,
+                    alphaTest: 0.1,
+                    transparent: true,
                     side: THREE.DoubleSide,
                     wireframe: threeWireframe
                 })
@@ -9694,35 +8676,6 @@ document.addEventListener('DOMContentLoaded', () => {
             return proto;
         }
 
-        // ── Rotaciones de bloque Hytale ─────────────────────────────────────
-        // El valor es de 6 bits: yaw = bits 0-1, pitch = bits 2-3, roll = bits 4-5 (cada eje en pasos de 90°).
-        //   yaw = giro alrededor de Y, pitch = alrededor de X, roll = alrededor de Z.
-        // Convención ajustable desde la consola del navegador (y volver a abrir el prefab):
-        //   window.hyRotationConfig = { order: 'YXZ', yaw: -1, pitch: -1, roll: -1 }
-        //   order = orden de composición (de más externo a más interno); yaw/pitch/roll = sentido (+1 / -1).
-        const _rotCfg = Object.assign({ order: 'YXZ', yaw: -1, pitch: -1, roll: -1 }, window.hyRotationConfig || {});
-        const _hytaleRotQuats = (function () {
-            const quats = new Array(64);
-            const PI2 = Math.PI / 2;
-            const axes = { X: new THREE.Vector3(1, 0, 0), Y: new THREE.Vector3(0, 1, 0), Z: new THREE.Vector3(0, 0, 1) };
-            for (let rot = 0; rot < 64; rot++) {
-                const steps = { Y: rot & 3, X: (rot >> 2) & 3, Z: (rot >> 4) & 3 };
-                const sign = { Y: _rotCfg.yaw, X: _rotCfg.pitch, Z: _rotCfg.roll };
-                const q = new THREE.Quaternion();
-                for (const ax of String(_rotCfg.order).toUpperCase()) {
-                    if (!axes[ax]) continue;
-                    q.multiply(new THREE.Quaternion().setFromAxisAngle(axes[ax], sign[ax] * steps[ax] * PI2));
-                }
-                quats[rot] = q;
-            }
-            return quats;
-        })();
-        function getBlockRotationQuat(rotIdx) {
-            const idx = (Number(rotIdx) || 0) & 63;
-            if (idx === 0) return null;
-            return _hytaleRotQuats[idx] || null;
-        }
-
         // Renderizar por tipo de bloque con su textura, modelo 3D, caras múltiples o follaje orgánico
         blocksByType.forEach((blockList, blockName) => {
             const blockInfo = blockTextures && blockTextures[blockName];
@@ -9747,16 +8700,9 @@ document.addEventListener('DOMContentLoaded', () => {
                             for (let i = 0; i < maxInstances; i++) {
                                 const b = blockList[i];
                                 const inst = i === 0 ? proto : proto.clone();
-                                const cmQ = getBlockRotationQuat(b.rotation);
-                                if (cmQ) {
-                                    // El bloque rota alrededor del centro de su celda (el origen del modelo está en la base)
-                                    inst.quaternion.copy(cmQ);
-                                    const off = new THREE.Vector3(0, -0.5, 0).applyQuaternion(cmQ);
-                                    inst.position.set(b.x - centerX + off.x, b.y - baseY + 0.5 + off.y, b.z - centerZ + off.z);
-                                } else {
-                                    // Resetear siempre: proto.clone() hereda la rotación del primer bloque
-                                    inst.quaternion.identity();
-                                    inst.position.set(b.x - centerX, b.y - baseY, b.z - centerZ);
+                                inst.position.set(b.x - centerX, b.y - baseY, b.z - centerZ);
+                                if (typeof b.rotation === 'number' && b.rotation !== 0) {
+                                    inst.rotation.y = -(b.rotation * Math.PI) / 2;
                                 }
                                 inst.userData.blockName = blockName;
                                 inst.userData.blockData = b;
@@ -9766,18 +8712,13 @@ document.addEventListener('DOMContentLoaded', () => {
                         };
 
                         if (blockInfo.dataUrl) {
-                            const tex = getOrCreateTexture(blockInfo.dataUrl, getHytaleBlockColor(blockName));
+                            const tex = getOrCreateTexture(blockInfo.dataUrl);
                             const img = tex.image;
-                            if (tex.userData && tex.userData.failed) {
-                                placeInstances(null, 0, 0);
-                            } else if (img && img.complete && img.naturalWidth > 0) {
+                            if (img && img.complete && img.naturalWidth > 0) {
                                 placeInstances(tex, img.naturalWidth, img.naturalHeight);
                             } else if (img) {
                                 img.addEventListener('load', () => {
                                     placeInstances(tex, img.naturalWidth, img.naturalHeight);
-                                }, { once: true });
-                                img.addEventListener('error', () => {
-                                    placeInstances(null, 0, 0);
                                 }, { once: true });
                             } else {
                                 placeInstances(null, 0, 0);
@@ -9796,17 +8737,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
             if (!useCross && blockInfo && blockInfo.faces && blockInfo.faces.top && blockInfo.faces.sides) {
                 const tintHex = parseTintColor(blockInfo);
-                const fbColor = getHytaleBlockColor(blockName);
-                const mkSideMat = (url) => new THREE.MeshStandardMaterial({
-                    map: getOrCreateTexture(url, fbColor),
-                    roughness: 0.78,
-                    metalness: 0.08,
-                    transparent: true,
-                    alphaTest: 0.1,
-                    wireframe: threeWireframe
-                });
                 const topMat = new THREE.MeshStandardMaterial({
-                    map: getOrCreateTexture(blockInfo.faces.top, fbColor),
+                    map: getOrCreateTexture(blockInfo.faces.top),
                     color: tintHex || 0xffffff,
                     roughness: 0.78,
                     metalness: 0.08,
@@ -9814,25 +8746,26 @@ document.addEventListener('DOMContentLoaded', () => {
                     alphaTest: 0.1,
                     wireframe: threeWireframe
                 });
-                const sideMat = mkSideMat(blockInfo.faces.sides);
+                const sideMat = new THREE.MeshStandardMaterial({
+                    map: getOrCreateTexture(blockInfo.faces.sides),
+                    roughness: 0.78,
+                    metalness: 0.08,
+                    transparent: true,
+                    alphaTest: 0.1,
+                    wireframe: threeWireframe
+                });
                 const bottomMat = blockInfo.faces.bottom && blockInfo.faces.bottom !== blockInfo.faces.sides
                     ? new THREE.MeshStandardMaterial({
-                        map: getOrCreateTexture(blockInfo.faces.bottom, fbColor),
+                        map: getOrCreateTexture(blockInfo.faces.bottom),
                         roughness: 0.8,
                         metalness: 0.05,
                         wireframe: threeWireframe
                     })
                     : sideMat;
                 // Orden BoxGeometry: +X, -X, +Y (top), -Y (bottom), +Z, -Z
-                if (blockInfo.faces.perFace) {
-                    const f = blockInfo.faces;
-                    mat = [mkSideMat(f.east || f.sides), mkSideMat(f.west || f.sides), topMat, bottomMat,
-                           mkSideMat(f.south || f.sides), mkSideMat(f.north || f.sides)];
-                } else {
-                    mat = [sideMat, sideMat, topMat, bottomMat, sideMat, sideMat];
-                }
+                mat = [sideMat, sideMat, topMat, bottomMat, sideMat, sideMat];
             } else if (blockInfo && blockInfo.dataUrl) {
-                const tex = getOrCreateTexture(blockInfo.dataUrl, getHytaleBlockColor(blockName));
+                const tex = getOrCreateTexture(blockInfo.dataUrl);
                 const tintHex = (isLeaf || useCross) ? parseTintColor(blockInfo) : null;
                 mat = new THREE.MeshStandardMaterial({
                     map: tex,
@@ -9860,25 +8793,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 });
             }
 
-            const ht = String((blockInfo && blockInfo.hitboxType) || '').toLowerCase();
-            const isHalfSlab = !useCross && (ht.includes('slab') || ht.includes('half') || /(_half|_slab)$/i.test(blockName));
-
-            // Tamaño real del bloque según hitbox (default 1x1x1)
-            const hbSize = (blockInfo && blockInfo.hitboxSize) || null;
-            const hbOffset = (blockInfo && blockInfo.hitboxOffset) || null;
-            const bsx = hbSize ? Math.max(0.1, hbSize.x) : 1.0;
-            const bsy = hbSize ? Math.max(0.1, hbSize.y) : (isHalfSlab ? 0.5 : 1.0);
-            const bsz = hbSize ? Math.max(0.1, hbSize.z) : 1.0;
-            const boxOffY = hbOffset ? hbOffset.y : 0;  // la caja ya se apoya en la base de la celda (0.5 * bsy)
-
-            // Reutilizar la geometría estándar solo si el bloque es exactamente 1x1x1
-            const isStdSize = Math.abs(bsx - 1) < 0.01 && Math.abs(bsy - 1) < 0.01 && Math.abs(bsz - 1) < 0.01;
             let targetGeo = cubeGeo;
             if (useCross) {
                 if (!crossGeo) crossGeo = createCrossedFoliageGeometry();
                 targetGeo = crossGeo;
-            } else if (!isStdSize) {
-                targetGeo = new THREE.BoxGeometry(bsx, bsy, bsz);
             }
 
             const instancedMesh = new THREE.InstancedMesh(targetGeo, mat, blockList.length);
@@ -9888,30 +8806,9 @@ document.addEventListener('DOMContentLoaded', () => {
             instancedMesh.userData.blockList = blockList;
             instancedMesh.userData.prefabCenter = { centerX, baseY, centerZ };
 
-            const tmpQuat = new THREE.Quaternion();
-            const tmpPos = new THREE.Vector3();
-            const tmpScale = new THREE.Vector3(1, 1, 1);
             for (let i = 0; i < blockList.length; i++) {
                 const b = blockList[i];
-                const bQ = getBlockRotationQuat(b.rotation);
-                // Desplazamiento de la caja respecto al centro de la celda; rota junto con el bloque
-                const localOff = new THREE.Vector3(
-                    (!useCross && hbOffset) ? hbOffset.x : 0,
-                    -0.5 + 0.5 * bsy + boxOffY,
-                    (!useCross && hbOffset) ? hbOffset.z : 0
-                );
-                if (bQ) {
-                    tmpQuat.copy(bQ);
-                    localOff.applyQuaternion(bQ);
-                } else {
-                    tmpQuat.identity();
-                }
-                tmpPos.set(
-                    b.x - centerX + localOff.x,
-                    b.y - baseY + 0.5 + localOff.y,
-                    b.z - centerZ + localOff.z
-                );
-                matrix.compose(tmpPos, tmpQuat, tmpScale);
+                matrix.setPosition(b.x - centerX, b.y - baseY + 0.5, b.z - centerZ);
                 instancedMesh.setMatrixAt(i, matrix);
             }
 
@@ -10225,9 +9122,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     }
 
                     if (node.children && Array.isArray(node.children)) {
-                        const isPieceNode = sh?.settings?.isPiece === true;
-                        const nextOffset = (hyHierarchyMode === 'pivot' || isPieceNode) ? { x: 0, y: 0, z: 0 } : thisOffset;
-                        processNodes(node.children, nodeObj, nextOffset, false, tex, texW, texH);
+                        processNodes(node.children, nodeObj, thisOffset, false, tex, texW, texH);
                     }
 
                     parentGroup.add(nodeObj);
@@ -10408,7 +9303,7 @@ document.addEventListener('DOMContentLoaded', () => {
                                     if (node.children && Array.isArray(node.children)) {
                                         // Según la especificación oficial de Hytale en Blockbench:
                                         // si es isPiece, los hijos no heredan el offset del hueso origen
-                                        const nextOffset = (nodeIsPiece || hyHierarchyMode === 'pivot') ? { x: 0, y: 0, z: 0 } : thisOffset;
+                                        const nextOffset = nodeIsPiece ? { x: 0, y: 0, z: 0 } : thisOffset;
                                         processAttachmentNodes(node.children, nodeObj, nextOffset);
                                     }
 
@@ -10421,7 +9316,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
                         if (att.textureDataUrl) {
                             const attImg = new Image();
-                            attImg.crossOrigin = 'anonymous';
                             attImg.onload = () => {
                                 const aTex = new THREE.Texture(attImg);
                                 aTex.magFilter = THREE.NearestFilter;
@@ -10454,13 +9348,11 @@ document.addEventListener('DOMContentLoaded', () => {
             document.getElementById('row-anchor').style.display = 'none';
             document.getElementById('card-block-breakdown').style.display = 'none';
 
-            if (window._hyKeepCamera) { window._hyKeepCamera = false; }
-            else resetCameraView(Math.max(size.x, 2), Math.max(size.y, 2), Math.max(size.z, 2));
+            resetCameraView(Math.max(size.x, 2), Math.max(size.y, 2), Math.max(size.z, 2));
         };
 
         if (textureDataUrl) {
             const img = new Image();
-            img.crossOrigin = 'anonymous';
             img.onload = () => {
                 const tex = new THREE.Texture(img);
                 tex.magFilter = THREE.NearestFilter;
@@ -10481,7 +9373,6 @@ document.addEventListener('DOMContentLoaded', () => {
     // Renderizar Sprite 2D de Item en Espacio 3D
     function renderItemIcon3D(iconDataUrl, name) {
         const img = new Image();
-        img.crossOrigin = 'anonymous';
         img.onload = () => {
             const tex = new THREE.Texture(img);
             tex.magFilter = THREE.NearestFilter;
