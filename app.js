@@ -539,6 +539,11 @@ document.addEventListener('DOMContentLoaded', () => {
         } else {
             applyFilterAndRender();
         }
+
+        // Ampliar automáticamente la lista de archivos al terminar una comparación
+        if (total > 0 && typeof setFilesTableFullscreen === 'function') {
+            setFilesTableFullscreen(true);
+        }
     }
 
     function matchesExactWordQuery(relativePath, ext, query) {
@@ -615,14 +620,22 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     const btnExpandFilesTable = document.getElementById('btn-expand-files-table');
-    if (btnExpandFilesTable && foldersViewport) {
-        btnExpandFilesTable.addEventListener('click', () => {
-            const isFull = foldersViewport.classList.toggle('table-fullscreen');
-            btnExpandFilesTable.classList.toggle('active', isFull);
-            btnExpandFilesTable.innerHTML = isFull
+    function setFilesTableFullscreen(expanded) {
+        if (!foldersViewport) return;
+        foldersViewport.classList.toggle('table-fullscreen', !!expanded);
+        if (btnExpandFilesTable) {
+            btnExpandFilesTable.classList.toggle('active', !!expanded);
+            btnExpandFilesTable.innerHTML = expanded
                 ? '<i data-lucide="minimize-2" style="width:13px; height:13px;"></i><span>Restaurar</span>'
                 : '<i data-lucide="maximize-2" style="width:13px; height:13px;"></i><span>Ampliar</span>';
             if (window.lucide) lucide.createIcons();
+        }
+    }
+
+    if (btnExpandFilesTable && foldersViewport) {
+        btnExpandFilesTable.addEventListener('click', () => {
+            const willExpand = !foldersViewport.classList.contains('table-fullscreen');
+            setFilesTableFullscreen(willExpand);
         });
     }
 
@@ -830,10 +843,22 @@ document.addEventListener('DOMContentLoaded', () => {
         return tr;
     }
 
+    // --- CLASIFICADOR DE MODELOS 3D / PREFABS ---
+    function get3DModelMeta(filename) {
+        const lower = (filename || '').toLowerCase();
+        if (lower.endsWith('.blockymodel')) return { kind: 'blockymodel', label: '3D', tag: 'MODEL', icon: 'box', cls: 'model-badge-violet' };
+        if (lower.endsWith('.prefab.json') || lower.endsWith('.prefab')) return { kind: 'prefab', label: 'PRF', tag: 'PREFAB', icon: 'layers', cls: 'model-badge-cyan' };
+        if (lower.endsWith('.bbmodel')) return { kind: 'bbmodel', label: 'BB', tag: 'BBMODEL', icon: 'boxes', cls: 'model-badge-emerald' };
+        if (lower.endsWith('.blockyanim')) return { kind: 'anim', label: 'ANM', tag: 'ANIM', icon: 'clapperboard', cls: 'model-badge-amber' };
+        if (lower.endsWith('.gltf') || lower.endsWith('.glb') || lower.endsWith('.obj')) return { kind: 'mesh', label: '3D', tag: lower.split('.').pop().toUpperCase(), icon: 'box', cls: 'model-badge-violet' };
+        return null;
+    }
+
     // --- FILA DE ARCHIVO (HIJO EN EL ÁRBOL) ---
     function createFileRowElement(item, level, index) {
         const isMediaItem = item.isMedia || item.isImage || item.isVideo || isImage(item.relativePath) || isVideo(item.relativePath);
         const isVid = item.isVideo || isVideo(item.relativePath);
+        const modelMeta = get3DModelMeta(item.relativePath || item.name);
 
         const badgeClass = item.status === 'identical' ? 'status-identical' :
             item.status === 'modified' ? 'status-modified' :
@@ -856,13 +881,13 @@ document.addEventListener('DOMContentLoaded', () => {
         // Celda 2: Previsualización o Icono de Tipo
         const tdThumb = document.createElement('td');
         tdThumb.className = 'col-thumb';
+        const media = isMediaItem ? resolveMediaData(item) : null;
 
         if (isMediaItem) {
             const thumbBox = document.createElement('div');
             thumbBox.className = `file-media-thumbnail ${item.status === 'modified' ? 'thumb-modified' : ''}`;
             thumbBox.title = 'Pasa el cursor para ver comparación ampliada';
 
-            const media = resolveMediaData(item);
             if (media && media.primaryUrl) {
                 if (media.isVideo) {
                     const v = document.createElement('video');
@@ -876,6 +901,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     img.src = media.primaryUrl;
                     img.loading = 'lazy';
                     img.alt = item.name;
+                    img.className = 'pixel-crisp-img';
                     thumbBox.appendChild(img);
                 }
             } else {
@@ -886,6 +912,15 @@ document.addEventListener('DOMContentLoaded', () => {
             thumbBox.addEventListener('mousemove', (e) => positionMediaPreviewPopover(e));
             thumbBox.addEventListener('mouseleave', () => hideMediaPreviewPopover());
             tdThumb.appendChild(thumbBox);
+        } else if (modelMeta) {
+            const modelBox = document.createElement('div');
+            modelBox.className = `file-model-thumbnail ${modelMeta.cls}`;
+            modelBox.title = `Archivo ${modelMeta.tag} — doble clic para inspeccionar`;
+            modelBox.innerHTML = `
+                <i data-lucide="${modelMeta.icon}" style="width:15px;height:15px;"></i>
+                <span class="file-model-thumb-label">${modelMeta.label}</span>
+            `;
+            tdThumb.appendChild(modelBox);
         } else {
             const iconWrap = document.createElement('div');
             iconWrap.className = 'file-type-icon-box';
@@ -894,14 +929,33 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         tr.appendChild(tdThumb);
 
-        // Celda 3: Nombre de archivo con indentación alineada bajo su carpeta
+        // Celda 3: Nombre de archivo con indentación alineada bajo su carpeta + vista previa inline
         const tdName = document.createElement('td');
         tdName.className = 'col-name';
         const indentPx = isTreeView ? (level * 24 + 24) : 0;
+
+        let inlinePreviewHtml = '';
+        if (media && media.isImage && media.leftUrl && media.rightUrl && item.status === 'modified') {
+            inlinePreviewHtml = `
+                <span class="inline-media-pair" title="Antes (Original) → Después (Modificado)">
+                    <span class="inline-swatch inline-swatch-orig"><img src="${escapeHTML(media.leftUrl)}" loading="lazy" alt="orig" class="pixel-crisp-img"></span>
+                    <span class="inline-swatch-arrow">→</span>
+                    <span class="inline-swatch inline-swatch-mod"><img src="${escapeHTML(media.rightUrl)}" loading="lazy" alt="mod" class="pixel-crisp-img"></span>
+                </span>
+            `;
+        } else if (media && media.isImage && media.primaryUrl) {
+            inlinePreviewHtml = `<span class="inline-type-pill pill-media">IMG</span>`;
+        } else if (media && media.isVideo) {
+            inlinePreviewHtml = `<span class="inline-type-pill pill-video">VID</span>`;
+        } else if (modelMeta) {
+            inlinePreviewHtml = `<span class="inline-type-pill ${modelMeta.cls}">${modelMeta.tag}</span>`;
+        }
+
         tdName.innerHTML = `
             <div class="file-cell-name" style="padding-left: ${indentPx}px;">
                 ${isTreeView ? `<span class="tree-branch-line">└─</span>` : ''}
                 <span class="file-main-name" title="${escapeHTML(item.relativePath)}">${escapeHTML(item.name || item.relativePath)}</span>
+                ${inlinePreviewHtml}
             </div>
         `;
         tr.appendChild(tdName);
@@ -3630,19 +3684,39 @@ document.addEventListener('DOMContentLoaded', () => {
         threeRenderer.setSize(width, height);
         threeRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
         threeRenderer.shadowMap.enabled = true;
+        if (THREE.PCFSoftShadowMap !== undefined) {
+            threeRenderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        }
+        if (THREE.SRGBColorSpace) {
+            threeRenderer.outputColorSpace = THREE.SRGBColorSpace;
+        } else if (THREE.sRGBEncoding !== undefined) {
+            threeRenderer.outputEncoding = THREE.sRGBEncoding;
+        }
+        if (THREE.ACESFilmicToneMapping !== undefined) {
+            threeRenderer.toneMapping = THREE.ACESFilmicToneMapping;
+            threeRenderer.toneMappingExposure = 1.05;
+        }
 
         container.appendChild(threeRenderer.domElement);
 
-        // Iluminación
-        const ambientLight = new THREE.AmbientLight(0xffffff, 0.7);
+        // Iluminación de estudio de 3 puntos + luz hemisférica para mayor volumen y contraste entre caras
+        const hemiLight = new THREE.HemisphereLight(0xdceeff, 0x3a3228, 0.8);
+        hemiLight.position.set(0, 80, 0);
+        threeScene.add(hemiLight);
+
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.22);
         threeScene.add(ambientLight);
 
-        const dirLight1 = new THREE.DirectionalLight(0xffffff, 1.2);
-        dirLight1.position.set(40, 60, 40);
+        const dirLight1 = new THREE.DirectionalLight(0xfff6e5, 1.15);
+        dirLight1.position.set(45, 70, 45);
+        dirLight1.castShadow = true;
+        dirLight1.shadow.mapSize.width = 2048;
+        dirLight1.shadow.mapSize.height = 2048;
+        dirLight1.shadow.bias = -0.0005;
         threeScene.add(dirLight1);
 
-        const dirLight2 = new THREE.DirectionalLight(0x7fb5ff, 0.5);
-        dirLight2.position.set(-30, 20, -30);
+        const dirLight2 = new THREE.DirectionalLight(0x8bbdff, 0.55);
+        dirLight2.position.set(-35, 25, -35);
         threeScene.add(dirLight2);
 
         // Grid
@@ -4363,11 +4437,17 @@ document.addEventListener('DOMContentLoaded', () => {
                     iconClass = 'icon-amber';
                 }
 
+                const previewSrc = node.iconDataUrl || node.textureDataUrl || node.previewUrl || null;
+                const thumbHtml = previewSrc
+                    ? `<img src="${escapeHTML(previewSrc)}" class="hyc-inline-thumb pixel-crisp-img" loading="lazy" alt="">`
+                    : `<span class="hyc-inline-icon ${iconClass}"><i data-lucide="${iconName}" style="width:12px; height:12px;"></i></span>`;
+
                 fileDiv.innerHTML = `
                     <div class="item-left">
-                        <i data-lucide="${iconName}" class="${iconClass}" style="width:13px; height:13px; flex-shrink:0;"></i>
+                        ${thumbHtml}
                         <span class="item-name" title="${escapeHTML(node.name)}">${escapeHTML(node.name)}</span>
                     </div>
+                    <span class="item-tag">${node.kind === 'Prefabs' ? 'PRF' : (node.kind === 'blockymodel' ? '3D' : (node.kind === 'Item' ? 'ITM' : (node.kind === 'Creatures' ? 'NPC' : '3D')))}</span>
                 `;
 
                 fileDiv.addEventListener('click', (e) => {
@@ -4426,9 +4506,14 @@ document.addEventListener('DOMContentLoaded', () => {
                 iconClass = 'icon-amber';
             }
 
+            const previewSrc = item.iconDataUrl || item.textureDataUrl || item.previewUrl || null;
+            const thumbHtml = previewSrc
+                ? `<img src="${escapeHTML(previewSrc)}" class="hyc-inline-thumb pixel-crisp-img" loading="lazy" alt="">`
+                : `<span class="hyc-inline-icon ${iconClass}"><i data-lucide="${iconName}" style="width:13px; height:13px;"></i></span>`;
+
             div.innerHTML = `
                 <div class="item-left">
-                    <i data-lucide="${iconName}" class="${iconClass}" style="width:14px; height:14px; flex-shrink:0;"></i>
+                    ${thumbHtml}
                     <span class="item-name" title="${escapeHTML(item.name)}">${escapeHTML(item.name)}</span>
                 </div>
                 <span class="item-tag">${item.kind === 'Prefabs' ? 'VOXEL' : (item.kind === 'blockymodel' ? 'MESH' : item.kind)}</span>
@@ -5168,15 +5253,42 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!window._hyThreeTextureCache) window._hyThreeTextureCache = new Map();
         const texCache = window._hyThreeTextureCache;
 
+        function configureCrispTexture(tex) {
+            if (!tex) return tex;
+            tex.magFilter = THREE.NearestFilter;
+            tex.minFilter = THREE.NearestFilter;
+            tex.generateMipmaps = false;
+            tex.wrapS = THREE.ClampToEdgeWrapping;
+            tex.wrapT = THREE.ClampToEdgeWrapping;
+            if (THREE.SRGBColorSpace) {
+                tex.colorSpace = THREE.SRGBColorSpace;
+            } else if (THREE.sRGBEncoding !== undefined) {
+                tex.encoding = THREE.sRGBEncoding;
+            }
+            if (threeRenderer && threeRenderer.capabilities && typeof threeRenderer.capabilities.getMaxAnisotropy === 'function') {
+                tex.anisotropy = Math.min(4, threeRenderer.capabilities.getMaxAnisotropy());
+            }
+            tex.needsUpdate = true;
+            return tex;
+        }
+
+        function isTranslucentBlock(blockName) {
+            const lower = (blockName || '').toLowerCase();
+            return lower.includes('water') || lower.includes('glass') || lower.includes('ice') ||
+                lower.includes('pane') || lower.includes('window') || lower.includes('slime') ||
+                lower.includes('bubble') || lower.includes('ghost') || lower.includes('fog') ||
+                lower.includes('transparent') || lower.includes('translucent');
+        }
+
         function getOrCreateTexture(dataUrl) {
             let tex = texCache.get(dataUrl);
             if (!tex) {
                 const img = new Image();
                 tex = new THREE.Texture(img);
-                tex.magFilter = THREE.NearestFilter;
-                tex.minFilter = THREE.NearestFilter;
-                if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
-                img.onload = () => { tex.needsUpdate = true; };
+                configureCrispTexture(tex);
+                img.onload = () => {
+                    configureCrispTexture(tex);
+                };
                 img.src = dataUrl;
                 texCache.set(dataUrl, tex);
             }
@@ -5199,17 +5311,17 @@ document.addEventListener('DOMContentLoaded', () => {
             const mat = tex
                 ? new THREE.MeshStandardMaterial({
                     map: tex,
-                    roughness: 0.65,
-                    metalness: 0.1,
-                    alphaTest: 0.1,
-                    transparent: true,
+                    roughness: 0.72,
+                    metalness: 0.06,
+                    alphaTest: 0.15,
+                    transparent: false,
                     side: THREE.DoubleSide,
                     wireframe: threeWireframe
                 })
                 : new THREE.MeshStandardMaterial({
                     color: getHytaleBlockColor(fallbackName),
-                    roughness: 0.65,
-                    metalness: 0.1,
+                    roughness: 0.72,
+                    metalness: 0.06,
                     wireframe: threeWireframe
                 });
 
@@ -5367,6 +5479,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             const useCross = isCrossFoliageBlock(blockName, blockInfo);
             const isLeaf = isLeafOrFoliageCube(blockName);
+            const isTranslucent = !useCross && !isLeaf && isTranslucentBlock(blockName);
             let mat;
 
             if (!useCross && blockInfo && blockInfo.faces && blockInfo.faces.top && blockInfo.faces.sides) {
@@ -5374,25 +5487,36 @@ document.addEventListener('DOMContentLoaded', () => {
                 const topMat = new THREE.MeshStandardMaterial({
                     map: getOrCreateTexture(blockInfo.faces.top),
                     color: tintHex || 0xffffff,
-                    roughness: 0.78,
-                    metalness: 0.08,
-                    transparent: true,
-                    alphaTest: 0.1,
+                    roughness: isTranslucent ? 0.25 : 0.82,
+                    metalness: isTranslucent ? 0.08 : 0.04,
+                    transparent: isTranslucent,
+                    opacity: isTranslucent ? 0.72 : 1.0,
+                    depthWrite: !isTranslucent,
+                    alphaTest: isTranslucent ? 0 : 0.15,
+                    side: isTranslucent ? THREE.DoubleSide : THREE.FrontSide,
                     wireframe: threeWireframe
                 });
                 const sideMat = new THREE.MeshStandardMaterial({
                     map: getOrCreateTexture(blockInfo.faces.sides),
-                    roughness: 0.78,
-                    metalness: 0.08,
-                    transparent: true,
-                    alphaTest: 0.1,
+                    roughness: isTranslucent ? 0.25 : 0.82,
+                    metalness: isTranslucent ? 0.08 : 0.04,
+                    transparent: isTranslucent,
+                    opacity: isTranslucent ? 0.72 : 1.0,
+                    depthWrite: !isTranslucent,
+                    alphaTest: isTranslucent ? 0 : 0.15,
+                    side: isTranslucent ? THREE.DoubleSide : THREE.FrontSide,
                     wireframe: threeWireframe
                 });
                 const bottomMat = blockInfo.faces.bottom && blockInfo.faces.bottom !== blockInfo.faces.sides
                     ? new THREE.MeshStandardMaterial({
                         map: getOrCreateTexture(blockInfo.faces.bottom),
-                        roughness: 0.8,
-                        metalness: 0.05,
+                        roughness: isTranslucent ? 0.25 : 0.86,
+                        metalness: isTranslucent ? 0.08 : 0.03,
+                        transparent: isTranslucent,
+                        opacity: isTranslucent ? 0.72 : 1.0,
+                        depthWrite: !isTranslucent,
+                        alphaTest: isTranslucent ? 0 : 0.15,
+                        side: isTranslucent ? THREE.DoubleSide : THREE.FrontSide,
                         wireframe: threeWireframe
                     })
                     : sideMat;
@@ -5404,12 +5528,13 @@ document.addEventListener('DOMContentLoaded', () => {
                 mat = new THREE.MeshStandardMaterial({
                     map: tex,
                     color: tintHex || 0xffffff,
-                    roughness: (isLeaf || useCross) ? 0.85 : 0.75,
-                    metalness: 0.08,
-                    transparent: true,
-                    alphaTest: (isLeaf || useCross) ? 0.35 : 0.1,
-                    depthWrite: true,
-                    side: THREE.DoubleSide,
+                    roughness: isTranslucent ? 0.25 : ((isLeaf || useCross) ? 0.86 : 0.8),
+                    metalness: isTranslucent ? 0.08 : 0.04,
+                    transparent: isTranslucent,
+                    opacity: isTranslucent ? 0.72 : 1.0,
+                    alphaTest: isTranslucent ? 0 : ((isLeaf || useCross) ? 0.35 : 0.15),
+                    depthWrite: !isTranslucent,
+                    side: (isLeaf || useCross || isTranslucent) ? THREE.DoubleSide : THREE.FrontSide,
                     wireframe: threeWireframe
                 });
             } else {
@@ -5418,11 +5543,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (parsedHex !== null) colorHex = parsedHex;
                 mat = new THREE.MeshStandardMaterial({
                     color: colorHex,
-                    roughness: (isLeaf || useCross) ? 0.9 : 0.75,
-                    metalness: 0.08,
-                    transparent: isLeaf,
-                    opacity: isLeaf ? 0.92 : 1.0,
-                    side: useCross ? THREE.DoubleSide : THREE.FrontSide,
+                    roughness: isTranslucent ? 0.25 : ((isLeaf || useCross) ? 0.9 : 0.8),
+                    metalness: isTranslucent ? 0.08 : 0.04,
+                    transparent: isTranslucent,
+                    opacity: isTranslucent ? 0.72 : 1.0,
+                    depthWrite: !isTranslucent,
+                    side: (useCross || isTranslucent) ? THREE.DoubleSide : THREE.FrontSide,
                     wireframe: threeWireframe
                 });
             }
@@ -5654,8 +5780,8 @@ document.addEventListener('DOMContentLoaded', () => {
                                     map: tex,
                                     roughness: 0.65,
                                     metalness: 0.1,
-                                    alphaTest: 0.1,
-                                    transparent: true,
+                                    alphaTest: 0.15,
+                                    transparent: false,
                                     side: THREE.DoubleSide,
                                     wireframe: threeWireframe
                                 });
@@ -5726,8 +5852,8 @@ document.addEventListener('DOMContentLoaded', () => {
                                 mat = new THREE.MeshStandardMaterial({
                                     map: tex,
                                     roughness: 0.5,
-                                    alphaTest: 0.1,
-                                    transparent: true,
+                                    alphaTest: 0.15,
+                                    transparent: false,
                                     depthWrite: true,
                                     polygonOffset: true,
                                     polygonOffsetFactor: -1,
@@ -5836,8 +5962,8 @@ document.addEventListener('DOMContentLoaded', () => {
                                                     map: attTex,
                                                     roughness: 0.65,
                                                     metalness: 0.1,
-                                                    alphaTest: 0.1,
-                                                    transparent: true,
+                                                    alphaTest: 0.15,
+                                                    transparent: false,
                                                     depthWrite: true,
                                                     polygonOffset: true,
                                                     polygonOffsetFactor: -1,
@@ -5906,8 +6032,8 @@ document.addEventListener('DOMContentLoaded', () => {
                                                 mat = new THREE.MeshStandardMaterial({
                                                     map: attTex,
                                                     roughness: 0.5,
-                                                    alphaTest: 0.1,
-                                                    transparent: true,
+                                                    alphaTest: 0.15,
+                                                    transparent: false,
                                                     depthWrite: true,
                                                     polygonOffset: true,
                                                     polygonOffsetFactor: -1,
@@ -5957,6 +6083,10 @@ document.addEventListener('DOMContentLoaded', () => {
                                 aTex.magFilter = THREE.NearestFilter;
                                 aTex.minFilter = THREE.NearestFilter;
                                 aTex.generateMipmaps = false;
+                                aTex.wrapS = THREE.ClampToEdgeWrapping;
+                                aTex.wrapT = THREE.ClampToEdgeWrapping;
+                                if (THREE.SRGBColorSpace) aTex.colorSpace = THREE.SRGBColorSpace;
+                                else if (THREE.sRGBEncoding !== undefined) aTex.encoding = THREE.sRGBEncoding;
                                 aTex.needsUpdate = true;
                                 buildAttachment(aTex, attImg.width || 64, attImg.height || 64);
                             };
@@ -5994,6 +6124,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 tex.magFilter = THREE.NearestFilter;
                 tex.minFilter = THREE.NearestFilter;
                 tex.generateMipmaps = false;
+                tex.wrapS = THREE.ClampToEdgeWrapping;
+                tex.wrapT = THREE.ClampToEdgeWrapping;
+                if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
+                else if (THREE.sRGBEncoding !== undefined) tex.encoding = THREE.sRGBEncoding;
                 tex.needsUpdate = true;
                 buildWithTexture(tex, img.width || 64, img.height || 64);
             };
@@ -6013,6 +6147,11 @@ document.addEventListener('DOMContentLoaded', () => {
             const tex = new THREE.Texture(img);
             tex.magFilter = THREE.NearestFilter;
             tex.minFilter = THREE.NearestFilter;
+            tex.generateMipmaps = false;
+            tex.wrapS = THREE.ClampToEdgeWrapping;
+            tex.wrapT = THREE.ClampToEdgeWrapping;
+            if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
+            else if (THREE.sRGBEncoding !== undefined) tex.encoding = THREE.sRGBEncoding;
             tex.needsUpdate = true;
 
             const geo = new THREE.PlaneGeometry(8, 8);
