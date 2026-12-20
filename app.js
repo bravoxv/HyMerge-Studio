@@ -4199,9 +4199,9 @@ document.addEventListener('DOMContentLoaded', () => {
     // --- EMISOR DE PARTÍCULAS 3D (Bloques, Criaturas y Modelos) ---
     let activeModelParticleSystem = null;
 
-    function detectParticlePreset(name, metaText = '') {
+    function detectParticlePreset(name, metaText = '', particleColorHex = null) {
         const hay = `${name || ''} ${metaText || ''}`.toLowerCase();
-        if (/(fire|flame|torch|campfire|brazier|lantern|lava|magma|ember|inferno|burn)/i.test(hay)) {
+        if (/(fire|flame|torch|campfire|brazier|lantern|lava|magma|ember|inferno|burn|furnace|smelt)/i.test(hay)) {
             return { color: 0xff8a2b, color2: 0xffd166, count: 28, rise: 0.025, spread: 0.42, size: 0.14 };
         }
         if (/(void|portal|shadow|ender|dark|cursed|corrupt)/i.test(hay)) {
@@ -4210,14 +4210,18 @@ document.addEventListener('DOMContentLoaded', () => {
         if (/(frost|ice|snow|freeze|cryo|blizzard|glacial)/i.test(hay)) {
             return { color: 0x7dd3fc, color2: 0xe0f2fe, count: 24, rise: -0.012, spread: 0.5, size: 0.12 };
         }
-        if (/(magic|rune|arcane|crystal|gem|mana|enchant|fairy|glow|spirit|wisp)/i.test(hay)) {
+        if (/(magic|rune|arcane|crystal|gem|mana|enchant|fairy|glow|spirit|wisp|alchemy|abilities)/i.test(hay)) {
             return { color: 0x22d3ee, color2: 0xc084fc, count: 24, rise: 0.016, spread: 0.5, size: 0.12 };
         }
         if (/(poison|acid|toxic|venom|spore|mushroom|slime|swamp)/i.test(hay)) {
             return { color: 0x84cc16, color2: 0x4ade80, count: 22, rise: 0.014, spread: 0.48, size: 0.12 };
         }
-        if (/(smoke|steam|chimney|dust|ash|incense|cauldron)/i.test(hay)) {
+        if (/(smoke|steam|chimney|dust|ash|incense|cauldron|cooking)/i.test(hay)) {
             return { color: 0x94a3b8, color2: 0xcbd5e1, count: 20, rise: 0.022, spread: 0.38, size: 0.18 };
+        }
+        if (particleColorHex && /^#[0-9a-f]{6}$/i.test(particleColorHex)) {
+            const c = parseInt(particleColorHex.slice(1), 16);
+            return { color: c, color2: c, count: 16, rise: 0.012, spread: 0.45, size: 0.11 };
         }
         return null;
     }
@@ -4231,10 +4235,10 @@ document.addEventListener('DOMContentLoaded', () => {
         activeModelParticleSystem = null;
     }
 
-    function spawnModelParticlesIfApplicable(item, resolved, metaText = '') {
+    function spawnModelParticlesIfApplicable(item, resolved, metaText = '', particleColorHex = null) {
         clearModelParticles();
         if (!window.THREE || !threeScene || !threeModelGroup) return;
-        const preset = detectParticlePreset((item && (item.rel || item.name)) || '', metaText);
+        const preset = detectParticlePreset((item && (item.rel || item.name)) || '', metaText, particleColorHex || (resolved && resolved.particleColor) || null);
         if (!preset) return;
 
         const bbox = new THREE.Box3().setFromObject(threeModelGroup);
@@ -5262,24 +5266,100 @@ document.addEventListener('DOMContentLoaded', () => {
                         }
                     }
 
-                    // Descubrir animaciones .blockyanim cercanas (misma carpeta o ../Animations/)
-                    const normModelRel = modelRel.replace(/\\/g, '/').toLowerCase();
-                    const modelDir = normModelRel.includes('/') ? normModelRel.slice(0, normModelRel.lastIndexOf('/')) : '';
-                    const modelParent = modelDir.includes('/') ? modelDir.slice(0, modelDir.lastIndexOf('/')) : '';
-                    const siblingAnims = (folderItemsList || []).filter(it => {
-                        if (!it.isGithub || !/\.blockyanim$/i.test(it.name || '')) return false;
-                        const r = (it.relativePath || '').replace(/\\/g, '/').toLowerCase();
-                        return (modelDir && r.startsWith(modelDir + '/')) || (modelParent && r.startsWith(modelParent + '/animations/'));
-                    }).slice(0, 25).map(it => ({
-                        name: (it.name || '').replace(/\.blockyanim$/i, ''),
-                        path: it.relativePath,
-                        githubMeta: it.rightGithub || it.leftGithub
-                    }));
+                    // Helper para buscar animaciones .blockyanim cercanas y por prefijo (ej. mesas de trabajo en Common/Blocks/Benches/)
+                    const findSiblingAnimationsForModel = (relPath) => {
+                        const normRel = String(relPath || '').replace(/\\/g, '/').toLowerCase();
+                        const dir = normRel.includes('/') ? normRel.slice(0, normRel.lastIndexOf('/')) : '';
+                        const parent = dir.includes('/') ? dir.slice(0, dir.lastIndexOf('/')) : '';
+                        const fileBase = normRel.split('/').pop().replace(/\.[^.]+$/, '');
+                        const cleanBase = fileBase.replace(/_(active|off|on|idle|cooking|empty|filled|open|closed|model|mesh)$/i, '');
+                        const baseToken = cleanBase.replace(/[0-9]+$/, '');
+
+                        const results = [];
+                        const seen = new Set();
+                        const addAnim = (it) => {
+                            if (!it || seen.has(it.relativePath)) return;
+                            seen.add(it.relativePath);
+                            results.push({
+                                name: (it.name || '').replace(/\.blockyanim$/i, ''),
+                                path: it.relativePath,
+                                githubMeta: it.rightGithub || it.leftGithub
+                            });
+                        };
+
+                        for (const it of (folderItemsList || [])) {
+                            if (!it.isGithub || !/\.blockyanim$/i.test(it.name || '')) continue;
+                            const r = (it.relativePath || '').replace(/\\/g, '/').toLowerCase();
+                            const animBase = (it.name || '').toLowerCase().replace(/\.blockyanim$/, '');
+                            const inSameDir = dir && r.startsWith(dir + '/');
+                            const inParentAnims = parent && r.startsWith(parent + '/animations/');
+                            if (inSameDir) {
+                                // En carpetas compartidas como Common/Blocks/Benches/, priorizar las que coinciden con el nombre base
+                                if (dir.endsWith('/benches') || dir.endsWith('/blocks') || dir.endsWith('/props')) {
+                                    if (animBase.startsWith(cleanBase) || (baseToken.length >= 4 && animBase.startsWith(baseToken))) {
+                                        addAnim(it);
+                                    }
+                                } else {
+                                    addAnim(it);
+                                }
+                            } else if (inParentAnims) {
+                                addAnim(it);
+                            }
+                            if (results.length >= 30) break;
+                        }
+                        return results;
+                    };
+
+                    const findMatchingBenchSounds = (soundEventIds = [], nameHint = '') => {
+                        const tokens = new Set();
+                        for (const id of soundEventIds) {
+                            String(id || '')
+                                .replace(/^SFX_/i, '')
+                                .split(/[^a-z0-9]+/i)
+                                .map(t => t.toLowerCase())
+                                .filter(t => t.length >= 4 && !['bench', 'block', 'sound', 'stereo', 'event', 'processing', 'local', 'world'].includes(t))
+                                .forEach(t => tokens.add(t));
+                        }
+                        String(nameHint || '')
+                            .replace(/\.[^.]+$/, '')
+                            .split(/[^a-z0-9]+/i)
+                            .map(t => t.toLowerCase())
+                            .filter(t => t.length >= 4 && !['bench', 'block', 'model', 'common', 'server', 'items', 'item', 'benches', 'blocks'].includes(t))
+                            .forEach(t => tokens.add(t));
+
+                        if (tokens.size === 0) return [];
+                        const tokenArr = Array.from(tokens);
+                        const sounds = [];
+                        const seen = new Set();
+                        for (const it of (folderItemsList || [])) {
+                            if (!it.isGithub || !/\.(ogg|wav|mp3)$/i.test(it.name || '')) continue;
+                            const r = (it.relativePath || '').replace(/\\/g, '/').toLowerCase();
+                            if (!r.includes('/sounds/')) continue;
+                            const matchScore = tokenArr.reduce((acc, tk) => acc + (r.includes(tk) ? 1 : 0), 0);
+                            if (matchScore >= 1 && (r.includes('crafting') || r.includes('bench') || matchScore >= 2)) {
+                                if (!seen.has(it.relativePath)) {
+                                    seen.add(it.relativePath);
+                                    const ghMeta = it.rightGithub || it.leftGithub;
+                                    sounds.push({
+                                        name: (it.name || '').replace(/\.(ogg|wav|mp3)$/i, ''),
+                                        path: it.relativePath,
+                                        url: buildGithubRawUrl(ghMeta),
+                                        score: matchScore,
+                                        githubMeta: ghMeta
+                                    });
+                                }
+                            }
+                        }
+                        return sounds.sort((a, b) => b.score - a.score).slice(0, 8);
+                    };
+
+                    const modelRel = item.relativePath || item.rel || '';
+                    const siblingAnims = findSiblingAnimationsForModel(modelRel);
 
                     let defaultAnimName = null;
                     let defaultAnimContent = null;
                     if (siblingAnims.length > 0) {
-                        const defAnim = siblingAnims.find(a => /idle/i.test(a.name)) || siblingAnims[0];
+                        const defAnim = siblingAnims.find(a => /(idle|crafting|smelting|burn)/i.test(a.name)) || siblingAnims[0];
                         if (defAnim && defAnim.githubMeta) {
                             const aRes = await readGithubBlobUnified({ ...defAnim.githubMeta, name: defAnim.name + '.blockyanim', token: ghToken });
                             if (aRes?.content) {
@@ -5288,6 +5368,8 @@ document.addEventListener('DOMContentLoaded', () => {
                             }
                         }
                     }
+
+                    const matchedSounds = findMatchingBenchSounds([], modelRel);
 
                     resolved = {
                         kind: 'blockymodel',
@@ -5298,6 +5380,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         animations: siblingAnims,
                         defaultAnimName,
                         defaultAnimContent,
+                        sounds: matchedSounds,
                         size_bytes: rawContent.length
                     };
                 } else if (parsedJson && !parsedJson.blocks && !parsedJson.elements) {
@@ -5389,27 +5472,108 @@ document.addEventListener('DOMContentLoaded', () => {
                                 });
                             }
 
-                            // Extraer animaciones .blockyanim desde AnimationSets de Server/Models
+                            // Extraer animaciones .blockyanim desde AnimationSets (mobs) Y CustomModelAnimation (mesas de trabajo / bloques con State.Definitions)
                             const resolvedAnims = [];
+                            const seenAnimPaths = new Set();
+                            const pushResolvedAnim = (name, animRef) => {
+                                if (!animRef) return;
+                                const animItem = findGithubAssetByRef(animRef, ['.blockyanim']);
+                                if (animItem && (animItem.rightGithub || animItem.leftGithub) && !seenAnimPaths.has(animItem.relativePath)) {
+                                    seenAnimPaths.add(animItem.relativePath);
+                                    resolvedAnims.push({
+                                        name: name || animItem.name.replace(/\.blockyanim$/i, ''),
+                                        path: animItem.relativePath,
+                                        githubMeta: animItem.rightGithub || animItem.leftGithub
+                                    });
+                                }
+                            };
+
                             if (mergedDef.AnimationSets && typeof mergedDef.AnimationSets === 'object') {
                                 for (const [setName, setData] of Object.entries(mergedDef.AnimationSets)) {
                                     const animList = setData && Array.isArray(setData.Animations) ? setData.Animations : [];
                                     const firstAnim = animList.find(a => a && a.Animation);
-                                    if (!firstAnim) continue;
-                                    const animItem = findGithubAssetByRef(firstAnim.Animation, ['.blockyanim']);
-                                    if (animItem && (animItem.rightGithub || animItem.leftGithub)) {
-                                        resolvedAnims.push({
-                                            name: setName,
-                                            path: animItem.relativePath,
-                                            githubMeta: animItem.rightGithub || animItem.leftGithub
-                                        });
+                                    if (firstAnim) pushResolvedAnim(setName, firstAnim.Animation);
+                                }
+                            }
+
+                            // Recolectar recursivamente animaciones, sonidos y partículas de BlockType / State.Definitions
+                            const soundEventIds = new Set();
+                            const particleIds = new Set();
+                            let particleColorHex = mergedDef.BlockType?.ParticleColor || mergedDef.ParticleColor || null;
+                            const walkDef = (node, stateLabel = '') => {
+                                if (!node || typeof node !== 'object') return;
+                                if (Array.isArray(node)) {
+                                    node.forEach(el => walkDef(el, stateLabel));
+                                    return;
+                                }
+                                if (typeof node.CustomModelAnimation === 'string') {
+                                    const cleanLabel = node.CustomModelAnimation.split('/').pop().replace(/\.blockyanim$/i, '');
+                                    pushResolvedAnim(stateLabel ? `${stateLabel}: ${cleanLabel}` : cleanLabel, node.CustomModelAnimation);
+                                }
+                                if (typeof node.ParticleColor === 'string' && !particleColorHex) {
+                                    particleColorHex = node.ParticleColor;
+                                }
+                                if (Array.isArray(node.Particles)) {
+                                    for (const p of node.Particles) {
+                                        if (p && p.SystemId) particleIds.add(p.SystemId);
+                                    }
+                                }
+                                if (typeof node.ParticleSystemId === 'string') {
+                                    particleIds.add(node.ParticleSystemId);
+                                }
+                                for (const sk of ['CompletedSoundEventId', 'AmbientSoundEventId', 'OpenSoundEventId', 'CloseSoundEventId', 'LocalSoundEventId', 'WorldSoundEventId', 'SoundEventId']) {
+                                    if (typeof node[sk] === 'string' && node[sk]) soundEventIds.add(node[sk]);
+                                }
+                                for (const [k, v] of Object.entries(node)) {
+                                    if (v && typeof v === 'object') {
+                                        walkDef(v, k === 'Definitions' ? '' : (stateLabel || (k.match(/^[A-Z]/) && k !== 'BlockType' && k !== 'State' && k !== 'Bench' && k !== 'Interactions' ? k : '')));
+                                    }
+                                }
+                            };
+                            walkDef(mergedDef);
+
+                            // Buscar también archivos .ogg en Common/Sounds/ que coincidan con los SoundEventId o nombre de mesa
+                            const sTokens = new Set();
+                            for (const sid of soundEventIds) {
+                                String(sid).replace(/^SFX_/i, '').split(/[^a-z0-9]+/i)
+                                    .map(t => t.toLowerCase())
+                                    .filter(t => t.length >= 4 && !['bench', 'block', 'sound', 'stereo', 'event', 'processing', 'local', 'world'].includes(t))
+                                    .forEach(t => sTokens.add(t));
+                            }
+                            String(item.name || '').replace(/\.[^.]+$/, '').split(/[^a-z0-9]+/i)
+                                .map(t => t.toLowerCase())
+                                .filter(t => t.length >= 4 && !['bench', 'block', 'model'].includes(t))
+                                .forEach(t => sTokens.add(t));
+                            const sTokenArr = Array.from(sTokens);
+                            const matchedSounds = [];
+                            const seenSoundPaths = new Set();
+                            if (sTokenArr.length > 0) {
+                                for (const it of (folderItemsList || [])) {
+                                    if (!it.isGithub || !/\.(ogg|wav|mp3)$/i.test(it.name || '')) continue;
+                                    const r = (it.relativePath || '').replace(/\\/g, '/').toLowerCase();
+                                    if (!r.includes('/sounds/')) continue;
+                                    const score = sTokenArr.reduce((acc, tk) => acc + (r.includes(tk) ? 1 : 0), 0);
+                                    if (score >= 1 && (r.includes('crafting') || r.includes('bench') || score >= 2)) {
+                                        if (!seenSoundPaths.has(it.relativePath)) {
+                                            seenSoundPaths.add(it.relativePath);
+                                            const ghMeta = it.rightGithub || it.leftGithub;
+                                            matchedSounds.push({
+                                                name: (it.name || '').replace(/\.(ogg|wav|mp3)$/i, ''),
+                                                path: it.relativePath,
+                                                url: buildGithubRawUrl(ghMeta),
+                                                score,
+                                                githubMeta: ghMeta
+                                            });
+                                        }
                                     }
                                 }
                             }
+                            const topSounds = matchedSounds.sort((a, b) => b.score - a.score).slice(0, 8);
+
                             let defaultAnimName = null;
                             let defaultAnimContent = null;
                             if (resolvedAnims.length > 0) {
-                                const defAnim = resolvedAnims.find(a => /^idle$/i.test(a.name)) || resolvedAnims[0];
+                                const defAnim = resolvedAnims.find(a => /(^idle$|crafting|smelting|burn)/i.test(a.name)) || resolvedAnims[0];
                                 if (defAnim && defAnim.githubMeta) {
                                     const aRes = await readGithubBlobUnified({ ...defAnim.githubMeta, name: defAnim.name + '.blockyanim', token: ghToken });
                                     if (aRes?.content) {
@@ -5419,7 +5583,8 @@ document.addEventListener('DOMContentLoaded', () => {
                                 }
                             }
 
-                            const particleMeta = JSON.stringify(mergedDef.Particles || mergedDef.ParticleSystemId || mergedDef.BlockType?.Particles || '');
+                            const particleList = Array.from(particleIds);
+                            const particleMeta = particleList.join(' ');
                             resolved = {
                                 kind: 'blockymodel',
                                 modelContent: modelRes?.content || '',
@@ -5431,6 +5596,10 @@ document.addEventListener('DOMContentLoaded', () => {
                                 defaultAnimName,
                                 defaultAnimContent,
                                 particleMeta,
+                                particleIds: particleList,
+                                particleColor: particleColorHex,
+                                soundEvents: Array.from(soundEventIds),
+                                sounds: topSounds,
                                 size_bytes: rawContent.length
                             };
                         }
@@ -5482,6 +5651,92 @@ document.addEventListener('DOMContentLoaded', () => {
             if (threeModelGroup) clearThreeGroup(threeModelGroup);
         } finally {
             if (loader) loader.classList.add('hidden');
+        }
+    }
+
+    let activeFxAudio = null;
+    function renderModelFxPanel(resolved) {
+        const card = document.getElementById('card-model-fx');
+        const partWrap = document.getElementById('model-fx-particles');
+        const soundWrap = document.getElementById('model-fx-sounds');
+        if (!card || !partWrap || !soundWrap) return;
+
+        if (activeFxAudio) {
+            try { activeFxAudio.pause(); } catch (_) {}
+            activeFxAudio = null;
+        }
+
+        const particleIds = Array.isArray(resolved?.particleIds) ? resolved.particleIds : [];
+        const particleColor = resolved?.particleColor || null;
+        const sounds = Array.isArray(resolved?.sounds) ? resolved.sounds : [];
+        const soundEvents = Array.isArray(resolved?.soundEvents) ? resolved.soundEvents : [];
+
+        const hasParticles = particleIds.length > 0 || !!particleColor;
+        const hasSounds = sounds.length > 0 || soundEvents.length > 0;
+
+        if (!hasParticles && !hasSounds) {
+            card.classList.add('hidden');
+            return;
+        }
+        card.classList.remove('hidden');
+
+        if (hasParticles) {
+            partWrap.classList.remove('hidden');
+            partWrap.innerHTML = `<div class="model-fx-label">Partículas</div>`;
+            if (particleColor) {
+                const row = document.createElement('div');
+                row.className = 'model-fx-item';
+                row.innerHTML = `<span class="model-fx-name">Color base: ${escapeHTML(particleColor)}</span><span class="model-fx-swatch" style="background:${escapeHTML(particleColor)};"></span>`;
+                partWrap.appendChild(row);
+            }
+            for (const pid of particleIds.slice(0, 6)) {
+                const row = document.createElement('div');
+                row.className = 'model-fx-item';
+                row.innerHTML = `<span class="model-fx-name" title="${escapeHTML(pid)}">${escapeHTML(pid)}</span>`;
+                partWrap.appendChild(row);
+            }
+        } else {
+            partWrap.classList.add('hidden');
+            partWrap.innerHTML = '';
+        }
+
+        if (hasSounds) {
+            soundWrap.classList.remove('hidden');
+            soundWrap.innerHTML = `<div class="model-fx-label">Sonidos</div>`;
+            for (const snd of sounds.slice(0, 6)) {
+                const row = document.createElement('div');
+                row.className = 'model-fx-item';
+                row.innerHTML = `
+                    <span class="model-fx-name" title="${escapeHTML(snd.path)}">${escapeHTML(snd.name)}</span>
+                    <button type="button" class="model-fx-play-btn" title="Reproducir sonido">▶ Oír</button>
+                `;
+                const btn = row.querySelector('.model-fx-play-btn');
+                if (btn) {
+                    btn.addEventListener('click', () => {
+                        if (activeFxAudio) {
+                            try { activeFxAudio.pause(); } catch (_) {}
+                        }
+                        if (!snd.url) return;
+                        activeFxAudio = new Audio(snd.url);
+                        activeFxAudio.volume = 0.65;
+                        activeFxAudio.play().catch(() => {
+                            btn.textContent = 'Error';
+                        });
+                    });
+                }
+                soundWrap.appendChild(row);
+            }
+            if (sounds.length === 0) {
+                for (const ev of soundEvents.slice(0, 4)) {
+                    const row = document.createElement('div');
+                    row.className = 'model-fx-item';
+                    row.innerHTML = `<span class="model-fx-name" title="${escapeHTML(ev)}">${escapeHTML(ev)}</span>`;
+                    soundWrap.appendChild(row);
+                }
+            }
+        } else {
+            soundWrap.classList.add('hidden');
+            soundWrap.innerHTML = '';
         }
     }
 
@@ -5543,7 +5798,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 const modelBaseName = (resolved.referencedModelRel || resolved.rel_path || '').split('/').pop();
                 if (modelBaseName) document.getElementById('det-format').textContent = `${item.kind} (${modelBaseName})`;
                 renderBlockyModel(data, resolved.textureDataUrl, resolved.attachments || []);
-                setTimeout(() => spawnModelParticlesIfApplicable(item, resolved, resolved.particleMeta || ''), 120);
+                setTimeout(() => spawnModelParticlesIfApplicable(item, resolved, resolved.particleMeta || '', resolved.particleColor || null), 120);
+                renderModelFxPanel(resolved);
             } else if (resolved.kind === 'prefab' && resolved.prefabContent) {
                 const data = JSON.parse(resolved.prefabContent);
                 renderPrefabVoxel(data, resolved.blockTextures);
