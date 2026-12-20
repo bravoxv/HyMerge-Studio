@@ -4677,12 +4677,13 @@ document.addEventListener('DOMContentLoaded', () => {
         if (spinner) spinner.classList.remove('hidden');
 
         function getFilteredGithub3dItems() {
+            const getItemRel = (it) => (it.relativePath || it.path || it.name || '').replace(/\\/g, '/').replace(/^\.\//, '');
             const hasServerModels = (folderItemsList || []).some(it =>
-                it.isGithub && /(^|\/)server\/models\//i.test((it.relativePath || '').replace(/\\/g, '/'))
+                it.isGithub && /(^|\/)server\/models\//i.test(getItemRel(it))
             );
             const gh3dItems = (folderItemsList || []).filter(it => {
                 if (!it.isGithub) return false;
-                const relLower = (it.relativePath || '').replace(/\\/g, '/').toLowerCase();
+                const relLower = getItemRel(it).toLowerCase();
                 const ext = (it.ext || '').toLowerCase();
 
                 // Nunca mostrar piezas sueltas de /attachments/ como entradas separadas en el catálogo 3D
@@ -4694,18 +4695,26 @@ document.addEventListener('DOMContentLoaded', () => {
                 // Solo JSONs oficiales de definición 3D/entidad/item/prefab (excluir WorldGen, Instances, PrefabList, etc.)
                 if (ext === '.json') {
                     if (/(^|\/)server\/(prefabs|models|item\/items)\//i.test(relLower)) return true;
-                    if (/(^|\/)(prefabs|models)\//i.test(relLower) && !/(worldgen|instances|prefablist|drops|audio|particles|weathers|camera|languages|ui)/i.test(relLower)) return true;
+                    if (/(^|\/)(prefabs|prefabcache|models)\//i.test(relLower) && !/(worldgen|instances|prefablist|drops|audio|particles|weathers|camera|languages|ui)/i.test(relLower)) return true;
+                    if (relLower.includes('prefab') && !/(worldgen|instances|prefablist|drops|audio|particles|weathers|camera|languages|ui|settings|editor)/i.test(relLower)) return true;
                 }
                 return false;
             }).map(it => {
-                const relLower = (it.relativePath || '').replace(/\\/g, '/').toLowerCase();
+                const rel = getItemRel(it);
+                const relLower = rel.toLowerCase();
                 const ext = (it.ext || '').toLowerCase();
                 const isMeshFile = ['.blockymodel', '.glb', '.gltf', '.obj', '.bbmodel'].includes(ext);
                 const isAttachment = /(body_attachments|cosmetics\/|\/hair|\/beard|\/eyebrow|\/eyes|\/mouth|\/attachments\/)/i.test(relLower);
 
                 // Taxonomía oficial basada en Assets.zip de Hytale (funciona con o sin prefijo como Assets/):
-                // 1. Prefabs: únicamente .prefab / .prefab.json (o archivos dentro de Server/Prefabs/)
-                const isPrefab = relLower.endsWith('.prefab.json') || ext === '.prefab' || /(^|\/)server\/prefabs\//i.test(relLower) || /(^|\/)prefabs\//i.test(relLower);
+                // 1. Prefabs: .prefab, .prefab.json, Server/Prefabs/, PrefabCache/ o JSONs con prefab
+                const isPrefab = !isMeshFile && (
+                    relLower.endsWith('.prefab.json') ||
+                    ext === '.prefab' ||
+                    /(^|\/)server\/prefabs\//i.test(relLower) ||
+                    /(^|\/)(prefabs|prefabcache)\//i.test(relLower) ||
+                    (ext === '.json' && relLower.includes('prefab') && !/(worldgen|instances|prefablist|drops|audio|particles|weathers|camera|languages|ui|settings|editor)/i.test(relLower))
+                );
                 // 2. Criaturas (Creatures): Server/Models/ (definiciones completas con textura y attachments).
                 //    Si el repo tiene Server/Models/, NO duplicar mallas crudas de Common/NPC o Common/Characters aquí.
                 const isServerModel = /(^|\/)server\/models\//i.test(relLower);
@@ -4728,8 +4737,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     : 'blockymodel';
 
                 return {
-                    name: it.name,
-                    rel: it.relativePath,
+                    name: it.name || rel.split('/').pop(),
+                    rel,
                     kind,
                     isServerModel,
                     isCommonBlock: /(^|\/)common\/blocks\//i.test(relLower),
@@ -4922,22 +4931,54 @@ document.addEventListener('DOMContentLoaded', () => {
                 const childrenDiv = document.createElement('div');
                 childrenDiv.className = `tree-children ${autoExpand ? '' : 'collapsed'}`;
 
-                // Clic para colapsar/expandir
+                // Renderizado perezoso (lazy) para evitar congelar el navegador con 10,000+ prefabs
+                let childrenRendered = false;
+                const renderChildrenIfNeeded = () => {
+                    if (childrenRendered || !node.children || !Array.isArray(node.children)) return;
+                    childrenRendered = true;
+                    const maxDirect = 250;
+                    const slice = node.children.slice(0, maxDirect);
+                    const frag = document.createDocumentFragment();
+                    for (const child of slice) {
+                        frag.appendChild(createTreeNode(child, depth + 1));
+                    }
+                    childrenDiv.appendChild(frag);
+                    if (node.children.length > maxDirect) {
+                        const moreBtn = document.createElement('button');
+                        moreBtn.type = 'button';
+                        moreBtn.className = 'btn btn-sm btn-tree-tool';
+                        moreBtn.style.margin = '4px 8px 6px 24px';
+                        moreBtn.textContent = `Mostrar ${node.children.length - maxDirect} elementos más...`;
+                        moreBtn.addEventListener('click', (ev) => {
+                            ev.stopPropagation();
+                            const extraFrag = document.createDocumentFragment();
+                            for (const child of node.children.slice(maxDirect)) {
+                                extraFrag.appendChild(createTreeNode(child, depth + 1));
+                            }
+                            moreBtn.remove();
+                            childrenDiv.appendChild(extraFrag);
+                            if (window.lucide) lucide.createIcons();
+                        });
+                        childrenDiv.appendChild(moreBtn);
+                    }
+                };
+
+                if (autoExpand) {
+                    renderChildrenIfNeeded();
+                }
+
+                // Clic para colapsar/expandir (renderizando hijos solo la primera vez que se abre)
                 folderDiv.addEventListener('click', (e) => {
                     e.stopPropagation();
                     const isExp = folderDiv.classList.toggle('expanded');
+                    if (isExp) {
+                        renderChildrenIfNeeded();
+                        if (window.lucide) lucide.createIcons();
+                    }
                     childrenDiv.classList.toggle('collapsed', !isExp);
                 });
 
                 wrapper.appendChild(folderDiv);
-
-                // Subnodos (carpetas y archivos)
-                if (node.children && Array.isArray(node.children)) {
-                    for (const child of node.children) {
-                        childrenDiv.appendChild(createTreeNode(child, depth + 1));
-                    }
-                }
-
                 wrapper.appendChild(childrenDiv);
             } else {
                 // Elemento archivo modelo/prefab
