@@ -4162,13 +4162,112 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
 
+        let threeTargetDistance = threeDistance;
+        const threeKeysPressed = new Set();
+
+        const isTypingInField = (el) => {
+            if (!el) return false;
+            const tag = (el.tagName || '').toLowerCase();
+            return tag === 'input' || tag === 'textarea' || tag === 'select' || el.isContentEditable;
+        };
+
+        window.addEventListener('keydown', (e) => {
+            if (currentAppMode !== 'models3d' || isTypingInField(document.activeElement)) return;
+            const code = e.code;
+            if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyQ', 'KeyE', 'Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ShiftLeft', 'ShiftRight'].includes(code)) {
+                threeKeysPressed.add(code);
+                if (code === 'Space' || code.startsWith('Arrow')) e.preventDefault();
+            } else if (code === 'KeyR' && !e.ctrlKey && !e.metaKey) {
+                if (threeModelGroup) {
+                    const box = new THREE.Box3().setFromObject(threeModelGroup);
+                    const sz = box.getSize(new THREE.Vector3());
+                    resetCameraView(Math.max(sz.x, 2), Math.max(sz.y, 2), Math.max(sz.z, 2));
+                }
+            }
+        });
+
+        window.addEventListener('keyup', (e) => {
+            threeKeysPressed.delete(e.code);
+        });
+
+        window.addEventListener('blur', () => {
+            threeKeysPressed.clear();
+        });
+
+        dom.addEventListener('mousedown', (e) => {
+            // Permitir panear con clic central (rueda del mouse)
+            if (e.button === 1) {
+                e.preventDefault();
+                threeIsDragging = true;
+                threeDragButton = 2;
+                threePrevMouse = { x: e.clientX, y: e.clientY };
+            }
+        });
+
         dom.addEventListener('wheel', (e) => {
             e.preventDefault();
-            threeDistance = Math.max(2, Math.min(300, threeDistance + e.deltaY * 0.05));
-            updateCameraPosition();
+            // Normalizar deltaY entre navegadores/trackpads/ruedas y aplicar zoom exponencial suave
+            let normDelta = e.deltaY;
+            if (e.deltaMode === 1) normDelta *= 32; // líneas
+            else if (e.deltaMode === 2) normDelta *= 320; // páginas
+            normDelta = Math.max(-240, Math.min(240, normDelta));
+
+            const factor = Math.exp(normDelta * 0.0014);
+            threeTargetDistance = Math.max(0.8, Math.min(500, threeTargetDistance * factor));
         }, { passive: false });
 
-        
+        function updateCameraKeyboardMovement() {
+            if (currentAppMode !== 'models3d' || !threeCamera || !threeCameraTarget) return;
+
+            // Zoom suavizado (lerp exponencial hacia threeTargetDistance)
+            const distDiff = threeTargetDistance - threeDistance;
+            if (Math.abs(distDiff) > 0.005) {
+                threeDistance += distDiff * 0.22;
+                updateCameraPosition();
+            }
+
+            if (threeKeysPressed.size === 0) return;
+
+            const forward = new THREE.Vector3().subVectors(threeCameraTarget, threeCamera.position);
+            forward.y = 0;
+            if (forward.lengthSq() < 1e-6) forward.set(0, 0, -1);
+            forward.normalize();
+            const right = new THREE.Vector3().crossVectors(forward, new THREE.Vector3(0, 1, 0)).normalize();
+
+            const speedBoost = (threeKeysPressed.has('ShiftLeft') || threeKeysPressed.has('ShiftRight')) ? 2.6 : 1.0;
+            const moveStep = Math.max(0.08, threeDistance * 0.018) * speedBoost;
+            let moved = false;
+
+            if (threeKeysPressed.has('KeyW') || threeKeysPressed.has('ArrowUp')) {
+                threeCameraTarget.addScaledVector(forward, moveStep);
+                moved = true;
+            }
+            if (threeKeysPressed.has('KeyS') || threeKeysPressed.has('ArrowDown')) {
+                threeCameraTarget.addScaledVector(forward, -moveStep);
+                moved = true;
+            }
+            if (threeKeysPressed.has('KeyD') || threeKeysPressed.has('ArrowRight')) {
+                threeCameraTarget.addScaledVector(right, moveStep);
+                moved = true;
+            }
+            if (threeKeysPressed.has('KeyA') || threeKeysPressed.has('ArrowLeft')) {
+                threeCameraTarget.addScaledVector(right, -moveStep);
+                moved = true;
+            }
+            if (threeKeysPressed.has('KeyE') || threeKeysPressed.has('Space')) {
+                threeCameraTarget.y += moveStep;
+                moved = true;
+            }
+            if (threeKeysPressed.has('KeyQ')) {
+                threeCameraTarget.y -= moveStep;
+                moved = true;
+            }
+
+            if (moved) {
+                updateCameraPosition();
+            }
+        }
+
         // Resize Observer
         const resizeObs = new ResizeObserver(() => {
             if (!container || !threeCamera || !threeRenderer) return;
@@ -4188,12 +4287,15 @@ document.addEventListener('DOMContentLoaded', () => {
                 threeRotation.theta += 0.008;
                 updateCameraPosition();
             }
+            updateCameraKeyboardMovement();
             // Actualizar animación de huesos (.blockyanim) y partículas ambientales si están activas
             updateModelAnimation();
             updateModelParticles();
             threeRenderer.render(threeScene, threeCamera);
         }
         animate();
+        // Exponer sincronización de target al resetear cámara
+        window._hySyncCameraDistance = () => { threeTargetDistance = threeDistance; };
     }
 
     // --- EMISOR DE PARTÍCULAS 3D (Bloques, Criaturas y Modelos) ---
@@ -4508,6 +4610,7 @@ document.addEventListener('DOMContentLoaded', () => {
         threeRotation.theta = Math.PI / 4;
         threeRotation.phi = Math.PI / 3;
         threeCameraTarget.set(0, sizeY / 2, 0);
+        if (window._hySyncCameraDistance) window._hySyncCameraDistance();
         updateCameraPosition();
     }
 
