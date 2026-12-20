@@ -4377,7 +4377,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         function getFilteredGithub3dItems() {
             const hasServerModels = (folderItemsList || []).some(it =>
-                it.isGithub && (it.relativePath || '').replace(/\\/g, '/').toLowerCase().startsWith('server/models/')
+                it.isGithub && /(^|\/)server\/models\//i.test((it.relativePath || '').replace(/\\/g, '/'))
             );
             const gh3dItems = (folderItemsList || []).filter(it => {
                 if (!it.isGithub) return false;
@@ -4385,14 +4385,14 @@ document.addEventListener('DOMContentLoaded', () => {
                 const ext = (it.ext || '').toLowerCase();
 
                 // Nunca mostrar piezas sueltas de /attachments/ como entradas separadas en el catálogo 3D
-                if (/\/attachments\//i.test(relLower) && !relLower.startsWith('server/models/')) return false;
+                if (/\/attachments\//i.test(relLower) && !/(^|\/)server\/models\//i.test(relLower)) return false;
 
                 // Archivos de malla 3D reales y prefabs
                 if (['.blockymodel', '.prefab', '.glb', '.gltf', '.obj', '.bbmodel'].includes(ext)) return true;
                 if (relLower.endsWith('.prefab.json')) return true;
                 // Solo JSONs oficiales de definición 3D/entidad/item/prefab (excluir WorldGen, Instances, PrefabList, etc.)
                 if (ext === '.json') {
-                    if (/^server\/(prefabs|models|item\/items)\//i.test(relLower)) return true;
+                    if (/(^|\/)server\/(prefabs|models|item\/items)\//i.test(relLower)) return true;
                     if (/(^|\/)(prefabs|models)\//i.test(relLower) && !/(worldgen|instances|prefablist|drops|audio|particles|weathers|camera|languages|ui)/i.test(relLower)) return true;
                 }
                 return false;
@@ -4402,19 +4402,19 @@ document.addEventListener('DOMContentLoaded', () => {
                 const isMeshFile = ['.blockymodel', '.glb', '.gltf', '.obj', '.bbmodel'].includes(ext);
                 const isAttachment = /(body_attachments|cosmetics\/|\/hair|\/beard|\/eyebrow|\/eyes|\/mouth|\/attachments\/)/i.test(relLower);
 
-                // Taxonomía oficial basada en Assets.zip de Hytale:
+                // Taxonomía oficial basada en Assets.zip de Hytale (funciona con o sin prefijo como Assets/):
                 // 1. Prefabs: únicamente .prefab / .prefab.json (o archivos dentro de Server/Prefabs/)
-                const isPrefab = relLower.endsWith('.prefab.json') || ext === '.prefab' || relLower.startsWith('server/prefabs/');
+                const isPrefab = relLower.endsWith('.prefab.json') || ext === '.prefab' || /(^|\/)server\/prefabs\//i.test(relLower) || /(^|\/)prefabs\//i.test(relLower);
                 // 2. Criaturas (Creatures): Server/Models/ (definiciones completas con textura y attachments).
                 //    Si el repo tiene Server/Models/, NO duplicar mallas crudas de Common/NPC o Common/Characters aquí.
-                const isServerModel = relLower.startsWith('server/models/');
-                const isRawNpcMesh = !isAttachment && (relLower.startsWith('common/npc/') || (relLower.startsWith('common/characters/') && isMeshFile));
+                const isServerModel = /(^|\/)server\/models\//i.test(relLower);
+                const isRawNpcMesh = !isAttachment && (/(^|\/)common\/npc\//i.test(relLower) || (/(^|\/)common\/characters\//i.test(relLower) && isMeshFile));
                 const isCreature = !isPrefab && (isServerModel || (!hasServerModels && isRawNpcMesh));
-                // 3. Items: Common/Items/, Common/Resources/, Server/Item/Items/ (excluye JSONs de bloques si están en Common/Blocks)
+                // 3. Items: Common/Items/, Common/Resources/, Server/Item/Items/ (excluye JSONs de bloques)
                 const isItem = !isPrefab && !isCreature && (
-                    relLower.startsWith('common/items/') ||
-                    relLower.startsWith('common/resources/') ||
-                    (relLower.startsWith('server/item/items/') && !/(^|\/)(rock|soil|wood|ore|plant|water|fluid|rubble|block)\//i.test(relLower)) ||
+                    /(^|\/)common\/items\//i.test(relLower) ||
+                    /(^|\/)common\/resources\//i.test(relLower) ||
+                    (/(^|\/)server\/item\/items\//i.test(relLower) && !/(^|\/)(rock|soil|wood|ore|plant|water|fluid|rubble|block)\//i.test(relLower)) ||
                     /(^|\/)items\//i.test(relLower)
                 );
                 // 4. Si hay Server/Models/, ocultar mallas crudas de Common/NPC de "Modelos" para que no aparezcan sueltas sin textura/attachments
@@ -4431,7 +4431,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     rel: it.relativePath,
                     kind,
                     isServerModel,
-                    isCommonBlock: relLower.startsWith('common/blocks/'),
+                    isCommonBlock: /(^|\/)common\/blocks\//i.test(relLower),
                     size: it.rightSize || it.leftSize || 0,
                     githubMeta: it.rightGithub || it.leftGithub
                 };
