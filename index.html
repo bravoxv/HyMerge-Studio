@@ -5613,8 +5613,10 @@ document.addEventListener('DOMContentLoaded', () => {
                     const img = document.createElement('img');
                     img.src = media.primaryUrl;
                     img.loading = 'lazy';
+                    img.decoding = 'async';
                     img.alt = item.name;
                     img.className = 'pixel-crisp-img';
+                    attachResilientImageFallback(img, item, media.rightUrl ? 'right' : 'left');
                     thumbBox.appendChild(img);
                 }
             } else {
@@ -5679,6 +5681,10 @@ document.addEventListener('DOMContentLoaded', () => {
         `;
         const inlinePairEl = tdName.querySelector('.inline-media-pair');
         if (inlinePairEl) {
+            const origImg = inlinePairEl.querySelector('.inline-swatch-orig img');
+            const modImg = inlinePairEl.querySelector('.inline-swatch-mod img');
+            if (origImg) attachResilientImageFallback(origImg, item, 'left');
+            if (modImg) attachResilientImageFallback(modImg, item, 'right');
             inlinePairEl.addEventListener('click', (e) => {
                 e.stopPropagation();
                 hideMediaPreviewPopover();
@@ -5761,8 +5767,49 @@ document.addEventListener('DOMContentLoaded', () => {
     // --- RESOLVER URL MULTIMEDIA (Soporta GitHub raw + rutas locales) ---
     function buildGithubRawUrl(gh) {
         if (!gh || !gh.owner || !gh.repo || !gh.ref || !gh.path) return null;
-        const encodedPath = gh.path.split('/').map(encodeURIComponent).join('/');
-        return `https://raw.githubusercontent.com/${encodeURIComponent(gh.owner)}/${encodeURIComponent(gh.repo)}/${encodeURIComponent(gh.ref)}/${encodedPath}`;
+        const encodedRef = String(gh.ref).split('/').map(encodeURIComponent).join('/');
+        const encodedPath = String(gh.path).split('/').map(encodeURIComponent).join('/');
+        return `https://raw.githubusercontent.com/${encodeURIComponent(gh.owner)}/${encodeURIComponent(gh.repo)}/${encodedRef}/${encodedPath}`;
+    }
+
+    function attachResilientImageFallback(imgEl, item, side = 'right') {
+        if (!imgEl || !item) return;
+        const ghMeta = side === 'left' ? item.leftGithub : (item.rightGithub || item.leftGithub);
+        const ghToken = (document.getElementById('gh-token-input')?.value || localStorage.getItem('hycreator_gh_token') || '').trim();
+        let retriedViaApi = false;
+
+        const tryApiFetch = () => {
+            if (retriedViaApi || !ghMeta) return false;
+            retriedViaApi = true;
+            readGithubBlobUnified({ ...ghMeta, name: item.name, token: ghToken }).then(res => {
+                if (res && res.dataUrl && imgEl.isConnected) {
+                    imgEl.src = res.dataUrl;
+                } else if (imgEl.parentElement) {
+                    imgEl.style.display = 'none';
+                }
+            }).catch(() => {
+                if (imgEl.parentElement) imgEl.style.display = 'none';
+            });
+            return true;
+        };
+
+        if (item.isGithub && ghMeta && ghToken) {
+            const cacheKey = ghMeta.sha ? `${ghMeta.owner}/${ghMeta.repo}/${ghMeta.sha}` : '';
+            if (cacheKey && ghBlobCache.has(cacheKey) && ghBlobCache.get(cacheKey)?.dataUrl) {
+                imgEl.src = ghBlobCache.get(cacheKey).dataUrl;
+            } else {
+                imgEl.addEventListener('error', () => {
+                    if (!tryApiFetch()) imgEl.style.display = 'none';
+                }, { once: true });
+                return;
+            }
+        }
+
+        imgEl.addEventListener('error', () => {
+            if (!item.isGithub || !tryApiFetch()) {
+                imgEl.style.display = 'none';
+            }
+        }, { once: true });
     }
 
     function resolveMediaData(item) {
@@ -6043,6 +6090,16 @@ document.addEventListener('DOMContentLoaded', () => {
         if (window.lucide) lucide.createIcons();
         mediaPreviewPopover.classList.remove('hidden');
         positionMediaPreviewPopover(e);
+
+        if (item.isGithub && popoverContent) {
+            const imgs = popoverContent.querySelectorAll('img.popover-img');
+            if (item.status === 'modified' && imgs.length >= 2) {
+                attachResilientImageFallback(imgs[0], item, 'left');
+                attachResilientImageFallback(imgs[1], item, 'right');
+            } else if (imgs[0]) {
+                attachResilientImageFallback(imgs[0], item, media.rightUrl ? 'right' : 'left');
+            }
+        }
     }
 
     function positionMediaPreviewPopover(e) {
@@ -8466,16 +8523,27 @@ document.addEventListener('DOMContentLoaded', () => {
                     return;
                 }
                 try {
-                    const chObj = hycreatorInfo?.channels && hycreatorInfo.channels[hycreatorActiveChannel];
-                    const workingDir = hycreatorDataSource === 'local' ? (leftFolderPath || rightFolderPath || '') : null;
-                    const animData = await window.electronAPI.hycreatorReadAsset({
-                        relPath: selectedPath,
-                        channel: hycreatorActiveChannel,
-                        assetsZipOverride: chObj ? chObj.zipPath : null,
-                        workingFolder: workingDir
-                    });
-                    if (animData && animData.content) {
-                        currentAnimationData = JSON.parse(animData.content);
+                    const selectedOpt = selectAnim.options[selectAnim.selectedIndex];
+                    const ghMetaJson = selectedOpt && selectedOpt.dataset && selectedOpt.dataset.githubMeta;
+                    let animContent = null;
+                    if (ghMetaJson) {
+                        const ghToken = (document.getElementById('gh-token-input')?.value || localStorage.getItem('hycreator_gh_token') || '').trim();
+                        const ghMeta = JSON.parse(ghMetaJson);
+                        const animRes = await readGithubBlobUnified({ ...ghMeta, name: selectedPath.split('/').pop(), token: ghToken });
+                        animContent = animRes?.content || null;
+                    } else if (isElectron && window.electronAPI && window.electronAPI.hycreatorReadAsset) {
+                        const chObj = hycreatorInfo?.channels && hycreatorInfo.channels[hycreatorActiveChannel];
+                        const workingDir = hycreatorDataSource === 'local' ? (leftFolderPath || rightFolderPath || '') : null;
+                        const animData = await window.electronAPI.hycreatorReadAsset({
+                            relPath: selectedPath,
+                            channel: hycreatorActiveChannel,
+                            assetsZipOverride: chObj ? chObj.zipPath : null,
+                            workingFolder: workingDir
+                        });
+                        animContent = animData?.content || null;
+                    }
+                    if (animContent) {
+                        currentAnimationData = JSON.parse(animContent);
                         modelAnimCurrentTime = 0;
                         modelAnimLastTimestamp = 0;
                         isModelAnimPlaying = true;
@@ -8833,11 +8901,136 @@ document.addEventListener('DOMContentLoaded', () => {
                 threeRotation.theta += 0.008;
                 updateCameraPosition();
             }
-            // Actualizar animación de huesos (.blockyanim) si está activa
+            // Actualizar animación de huesos (.blockyanim) y partículas ambientales si están activas
             updateModelAnimation();
+            updateModelParticles();
             threeRenderer.render(threeScene, threeCamera);
         }
         animate();
+    }
+
+    // --- EMISOR DE PARTÍCULAS 3D (Bloques, Criaturas y Modelos) ---
+    let activeModelParticleSystem = null;
+
+    function detectParticlePreset(name, metaText = '') {
+        const hay = `${name || ''} ${metaText || ''}`.toLowerCase();
+        if (/(fire|flame|torch|campfire|brazier|lantern|lava|magma|ember|inferno|burn)/i.test(hay)) {
+            return { color: 0xff8a2b, color2: 0xffd166, count: 28, rise: 0.025, spread: 0.42, size: 0.14 };
+        }
+        if (/(void|portal|shadow|ender|dark|cursed|corrupt)/i.test(hay)) {
+            return { color: 0xa855f7, color2: 0x38bdf8, count: 26, rise: 0.018, spread: 0.55, size: 0.13 };
+        }
+        if (/(frost|ice|snow|freeze|cryo|blizzard|glacial)/i.test(hay)) {
+            return { color: 0x7dd3fc, color2: 0xe0f2fe, count: 24, rise: -0.012, spread: 0.5, size: 0.12 };
+        }
+        if (/(magic|rune|arcane|crystal|gem|mana|enchant|fairy|glow|spirit|wisp)/i.test(hay)) {
+            return { color: 0x22d3ee, color2: 0xc084fc, count: 24, rise: 0.016, spread: 0.5, size: 0.12 };
+        }
+        if (/(poison|acid|toxic|venom|spore|mushroom|slime|swamp)/i.test(hay)) {
+            return { color: 0x84cc16, color2: 0x4ade80, count: 22, rise: 0.014, spread: 0.48, size: 0.12 };
+        }
+        if (/(smoke|steam|chimney|dust|ash|incense|cauldron)/i.test(hay)) {
+            return { color: 0x94a3b8, color2: 0xcbd5e1, count: 20, rise: 0.022, spread: 0.38, size: 0.18 };
+        }
+        return null;
+    }
+
+    function clearModelParticles() {
+        if (activeModelParticleSystem && threeScene) {
+            threeScene.remove(activeModelParticleSystem.points);
+            if (activeModelParticleSystem.geometry) activeModelParticleSystem.geometry.dispose();
+            if (activeModelParticleSystem.material) activeModelParticleSystem.material.dispose();
+        }
+        activeModelParticleSystem = null;
+    }
+
+    function spawnModelParticlesIfApplicable(item, resolved, metaText = '') {
+        clearModelParticles();
+        if (!window.THREE || !threeScene || !threeModelGroup) return;
+        const preset = detectParticlePreset((item && (item.rel || item.name)) || '', metaText);
+        if (!preset) return;
+
+        const bbox = new THREE.Box3().setFromObject(threeModelGroup);
+        const size = bbox.getSize(new THREE.Vector3());
+        const center = bbox.getCenter(new THREE.Vector3());
+        const spanX = Math.max(0.8, size.x * preset.spread);
+        const spanY = Math.max(0.8, size.y);
+        const spanZ = Math.max(0.8, size.z * preset.spread);
+
+        const count = preset.count;
+        const positions = new Float32Array(count * 3);
+        const colors = new Float32Array(count * 3);
+        const velocities = [];
+        const baseColor = new THREE.Color(preset.color);
+        const altColor = new THREE.Color(preset.color2);
+
+        for (let i = 0; i < count; i++) {
+            positions[i * 3] = center.x + (Math.random() - 0.5) * spanX;
+            positions[i * 3 + 1] = bbox.min.y + Math.random() * spanY;
+            positions[i * 3 + 2] = center.z + (Math.random() - 0.5) * spanZ;
+            const c = Math.random() > 0.5 ? baseColor : altColor;
+            colors[i * 3] = c.r;
+            colors[i * 3 + 1] = c.g;
+            colors[i * 3 + 2] = c.b;
+            velocities.push({
+                vx: (Math.random() - 0.5) * 0.008,
+                vy: preset.rise * (0.65 + Math.random() * 0.9),
+                vz: (Math.random() - 0.5) * 0.008,
+                phase: Math.random() * Math.PI * 2
+            });
+        }
+
+        const geometry = new THREE.BufferGeometry();
+        geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+        geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+        const material = new THREE.PointsMaterial({
+            size: Math.max(0.1, preset.size * Math.min(2.5, Math.max(0.8, spanY * 0.25))),
+            vertexColors: true,
+            transparent: true,
+            opacity: 0.85,
+            depthWrite: false,
+            blending: THREE.AdditiveBlending
+        });
+
+        const points = new THREE.Points(geometry, material);
+        threeScene.add(points);
+
+        activeModelParticleSystem = {
+            points,
+            geometry,
+            material,
+            velocities,
+            bounds: { minY: bbox.min.y, maxY: bbox.max.y + Math.max(0.8, spanY * 0.65), centerX: center.x, centerZ: center.z, spanX, spanZ },
+            time: 0
+        };
+    }
+
+    function updateModelParticles() {
+        if (!activeModelParticleSystem) return;
+        const ps = activeModelParticleSystem;
+        ps.time += 0.025;
+        const pos = ps.geometry.attributes.position.array;
+        const { minY, maxY, centerX, centerZ, spanX, spanZ } = ps.bounds;
+
+        for (let i = 0; i < ps.velocities.length; i++) {
+            const v = ps.velocities[i];
+            const idx = i * 3;
+            pos[idx] += v.vx + Math.sin(ps.time + v.phase) * 0.003;
+            pos[idx + 1] += v.vy;
+            pos[idx + 2] += v.vz + Math.cos(ps.time + v.phase) * 0.003;
+
+            if (v.vy >= 0 && pos[idx + 1] > maxY) {
+                pos[idx] = centerX + (Math.random() - 0.5) * spanX;
+                pos[idx + 1] = minY + Math.random() * 0.35;
+                pos[idx + 2] = centerZ + (Math.random() - 0.5) * spanZ;
+            } else if (v.vy < 0 && pos[idx + 1] < minY) {
+                pos[idx] = centerX + (Math.random() - 0.5) * spanX;
+                pos[idx + 1] = maxY - Math.random() * 0.35;
+                pos[idx + 2] = centerZ + (Math.random() - 0.5) * spanZ;
+            }
+        }
+        ps.geometry.attributes.position.needsUpdate = true;
     }
 
     // --- MOTOR DE ANIMACIONES 3D HYTALE (.blockyanim) ---
@@ -9032,6 +9225,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (window._hyClearBlockSelection) window._hyClearBlockSelection();
         animatedBonesMap.clear();
         currentAnimationData = null;
+        clearModelParticles();
         group.traverse((child) => {
             if (child.isMesh) {
                 child.geometry?.dispose();
@@ -9767,7 +9961,8 @@ document.addEventListener('DOMContentLoaded', () => {
                         size_bytes: rawContent.length
                     };
                 } else if (parsedJson && parsedJson.nodes && Array.isArray(parsedJson.nodes)) {
-                    const texItem = findMatchingPngForPath(item.relativePath || item.rel);
+                    const modelRel = item.relativePath || item.rel || '';
+                    const texItem = findMatchingPngForPath(modelRel);
                     let texUrl = null;
                     if (texItem) {
                         const texMeta = texItem.rightGithub || texItem.leftGithub;
@@ -9779,12 +9974,43 @@ document.addEventListener('DOMContentLoaded', () => {
                             }
                         }
                     }
+
+                    // Descubrir animaciones .blockyanim cercanas (misma carpeta o ../Animations/)
+                    const normModelRel = modelRel.replace(/\\/g, '/').toLowerCase();
+                    const modelDir = normModelRel.includes('/') ? normModelRel.slice(0, normModelRel.lastIndexOf('/')) : '';
+                    const modelParent = modelDir.includes('/') ? modelDir.slice(0, modelDir.lastIndexOf('/')) : '';
+                    const siblingAnims = (folderItemsList || []).filter(it => {
+                        if (!it.isGithub || !/\.blockyanim$/i.test(it.name || '')) return false;
+                        const r = (it.relativePath || '').replace(/\\/g, '/').toLowerCase();
+                        return (modelDir && r.startsWith(modelDir + '/')) || (modelParent && r.startsWith(modelParent + '/animations/'));
+                    }).slice(0, 25).map(it => ({
+                        name: (it.name || '').replace(/\.blockyanim$/i, ''),
+                        path: it.relativePath,
+                        githubMeta: it.rightGithub || it.leftGithub
+                    }));
+
+                    let defaultAnimName = null;
+                    let defaultAnimContent = null;
+                    if (siblingAnims.length > 0) {
+                        const defAnim = siblingAnims.find(a => /idle/i.test(a.name)) || siblingAnims[0];
+                        if (defAnim && defAnim.githubMeta) {
+                            const aRes = await readGithubBlobUnified({ ...defAnim.githubMeta, name: defAnim.name + '.blockyanim', token: ghToken });
+                            if (aRes?.content) {
+                                defaultAnimName = defAnim.name;
+                                defaultAnimContent = aRes.content;
+                            }
+                        }
+                    }
+
                     resolved = {
                         kind: 'blockymodel',
                         modelContent: rawContent,
-                        referencedModelRel: item.relativePath || item.rel,
+                        referencedModelRel: modelRel,
                         textureDataUrl: texUrl,
                         texturePath: texItem ? texItem.relativePath : null,
+                        animations: siblingAnims,
+                        defaultAnimName,
+                        defaultAnimContent,
                         size_bytes: rawContent.length
                     };
                 } else if (parsedJson && !parsedJson.blocks && !parsedJson.elements) {
@@ -9876,6 +10102,37 @@ document.addEventListener('DOMContentLoaded', () => {
                                 });
                             }
 
+                            // Extraer animaciones .blockyanim desde AnimationSets de Server/Models
+                            const resolvedAnims = [];
+                            if (mergedDef.AnimationSets && typeof mergedDef.AnimationSets === 'object') {
+                                for (const [setName, setData] of Object.entries(mergedDef.AnimationSets)) {
+                                    const animList = setData && Array.isArray(setData.Animations) ? setData.Animations : [];
+                                    const firstAnim = animList.find(a => a && a.Animation);
+                                    if (!firstAnim) continue;
+                                    const animItem = findGithubAssetByRef(firstAnim.Animation, ['.blockyanim']);
+                                    if (animItem && (animItem.rightGithub || animItem.leftGithub)) {
+                                        resolvedAnims.push({
+                                            name: setName,
+                                            path: animItem.relativePath,
+                                            githubMeta: animItem.rightGithub || animItem.leftGithub
+                                        });
+                                    }
+                                }
+                            }
+                            let defaultAnimName = null;
+                            let defaultAnimContent = null;
+                            if (resolvedAnims.length > 0) {
+                                const defAnim = resolvedAnims.find(a => /^idle$/i.test(a.name)) || resolvedAnims[0];
+                                if (defAnim && defAnim.githubMeta) {
+                                    const aRes = await readGithubBlobUnified({ ...defAnim.githubMeta, name: defAnim.name + '.blockyanim', token: ghToken });
+                                    if (aRes?.content) {
+                                        defaultAnimName = defAnim.name;
+                                        defaultAnimContent = aRes.content;
+                                    }
+                                }
+                            }
+
+                            const particleMeta = JSON.stringify(mergedDef.Particles || mergedDef.ParticleSystemId || mergedDef.BlockType?.Particles || '');
                             resolved = {
                                 kind: 'blockymodel',
                                 modelContent: modelRes?.content || '',
@@ -9883,6 +10140,10 @@ document.addEventListener('DOMContentLoaded', () => {
                                 textureDataUrl: texUrl,
                                 texturePath: texItem ? texItem.relativePath : null,
                                 attachments: resolvedAttachments,
+                                animations: resolvedAnims,
+                                defaultAnimName,
+                                defaultAnimContent,
+                                particleMeta,
                                 size_bytes: rawContent.length
                             };
                         }
@@ -9956,6 +10217,9 @@ document.addEventListener('DOMContentLoaded', () => {
                     const opt = document.createElement('option');
                     opt.value = anim.path;
                     opt.textContent = anim.name;
+                    if (anim.githubMeta) {
+                        opt.dataset.githubMeta = JSON.stringify(anim.githubMeta);
+                    }
                     if (anim.name === resolved.defaultAnimName || anim.name === 'Idle' || anim.name === 'idle') {
                         opt.selected = true;
                     }
@@ -9992,6 +10256,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const modelBaseName = (resolved.referencedModelRel || resolved.rel_path || '').split('/').pop();
                 if (modelBaseName) document.getElementById('det-format').textContent = `${item.kind} (${modelBaseName})`;
                 renderBlockyModel(data, resolved.textureDataUrl, resolved.attachments || []);
+                setTimeout(() => spawnModelParticlesIfApplicable(item, resolved, resolved.particleMeta || ''), 120);
             } else if (resolved.kind === 'prefab' && resolved.prefabContent) {
                 const data = JSON.parse(resolved.prefabContent);
                 renderPrefabVoxel(data, resolved.blockTextures);
