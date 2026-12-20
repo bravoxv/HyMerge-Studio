@@ -9089,10 +9089,17 @@ document.addEventListener('DOMContentLoaded', () => {
         if (spinner) spinner.classList.remove('hidden');
 
         function getFilteredGithub3dItems() {
+            const hasServerModels = (folderItemsList || []).some(it =>
+                it.isGithub && (it.relativePath || '').replace(/\\/g, '/').toLowerCase().startsWith('server/models/')
+            );
             const gh3dItems = (folderItemsList || []).filter(it => {
                 if (!it.isGithub) return false;
                 const relLower = (it.relativePath || '').replace(/\\/g, '/').toLowerCase();
                 const ext = (it.ext || '').toLowerCase();
+
+                // Nunca mostrar piezas sueltas de /attachments/ como entradas separadas en el catálogo 3D
+                if (/\/attachments\//i.test(relLower) && !relLower.startsWith('server/models/')) return false;
+
                 // Archivos de malla 3D reales y prefabs
                 if (['.blockymodel', '.prefab', '.glb', '.gltf', '.obj', '.bbmodel'].includes(ext)) return true;
                 if (relLower.endsWith('.prefab.json')) return true;
@@ -9106,26 +9113,27 @@ document.addEventListener('DOMContentLoaded', () => {
                 const relLower = (it.relativePath || '').replace(/\\/g, '/').toLowerCase();
                 const ext = (it.ext || '').toLowerCase();
                 const isMeshFile = ['.blockymodel', '.glb', '.gltf', '.obj', '.bbmodel'].includes(ext);
-                const isAttachment = /(body_attachments|cosmetics\/|\/hair|\/beard|\/eyebrow|\/eyes|\/mouth)/i.test(relLower);
+                const isAttachment = /(body_attachments|cosmetics\/|\/hair|\/beard|\/eyebrow|\/eyes|\/mouth|\/attachments\/)/i.test(relLower);
 
                 // Taxonomía oficial basada en Assets.zip de Hytale:
                 // 1. Prefabs: únicamente .prefab / .prefab.json (o archivos dentro de Server/Prefabs/)
                 const isPrefab = relLower.endsWith('.prefab.json') || ext === '.prefab' || relLower.startsWith('server/prefabs/');
-                // 2. Criaturas (Creatures): Server/Models/, Common/NPC/, Common/Characters/ (sin attachments)
-                const isCreature = !isPrefab && !isAttachment && (
-                    relLower.startsWith('server/models/') ||
-                    relLower.startsWith('common/npc/') ||
-                    (relLower.startsWith('common/characters/') && isMeshFile) ||
-                    /(^|\/)(creatures|monsters|animals|mobs|npc)\//i.test(relLower)
-                );
-                // 3. Items: Common/Items/, Common/Resources/, Server/Item/Items/ (incluye .blockymodel de armas/items/herramientas)
+                // 2. Criaturas (Creatures): Server/Models/ (definiciones completas con textura y attachments).
+                //    Si el repo tiene Server/Models/, NO duplicar mallas crudas de Common/NPC o Common/Characters aquí.
+                const isServerModel = relLower.startsWith('server/models/');
+                const isRawNpcMesh = !isAttachment && (relLower.startsWith('common/npc/') || (relLower.startsWith('common/characters/') && isMeshFile));
+                const isCreature = !isPrefab && (isServerModel || (!hasServerModels && isRawNpcMesh));
+                // 3. Items: Common/Items/, Common/Resources/, Server/Item/Items/ (excluye JSONs de bloques si están en Common/Blocks)
                 const isItem = !isPrefab && !isCreature && (
                     relLower.startsWith('common/items/') ||
                     relLower.startsWith('common/resources/') ||
-                    relLower.startsWith('server/item/items/') ||
+                    (relLower.startsWith('server/item/items/') && !/(^|\/)(rock|soil|wood|ore|plant|water|fluid|rubble|block)\//i.test(relLower)) ||
                     /(^|\/)items\//i.test(relLower)
                 );
-                // 4. Modelos (blockymodel): Common/Blocks/, Common/Cosmetics/, Body_Attachments y resto de mallas 3D
+                // 4. Si hay Server/Models/, ocultar mallas crudas de Common/NPC de "Modelos" para que no aparezcan sueltas sin textura/attachments
+                if (hasServerModels && isRawNpcMesh) return null;
+
+                // 5. Modelos (blockymodel): Common/Blocks/, Common/Cosmetics/, Body_Attachments y resto de mallas 3D
                 const kind = isPrefab ? 'Prefabs'
                     : isCreature ? 'Creatures'
                     : isItem ? 'Item'
@@ -9135,12 +9143,12 @@ document.addEventListener('DOMContentLoaded', () => {
                     name: it.name,
                     rel: it.relativePath,
                     kind,
-                    isServerModel: relLower.startsWith('server/models/'),
+                    isServerModel,
                     isCommonBlock: relLower.startsWith('common/blocks/'),
                     size: it.rightSize || it.leftSize || 0,
                     githubMeta: it.rightGithub || it.leftGithub
                 };
-            }).sort((a, b) => (b.isServerModel ? 1 : 0) - (a.isServerModel ? 1 : 0));
+            }).filter(Boolean).sort((a, b) => (b.isServerModel ? 1 : 0) - (a.isServerModel ? 1 : 0));
 
             const term = (hycreatorSearchTerm || '').toLowerCase();
             const kind = (hycreatorActiveCategory || 'Todos').toLowerCase();
@@ -9780,10 +9788,12 @@ document.addEventListener('DOMContentLoaded', () => {
                         size_bytes: rawContent.length
                     };
                 } else if (parsedJson && !parsedJson.blocks && !parsedJson.elements) {
-                    // Resolver herencia "Parent" de Server/Models (criaturas/personajes) hasta 3 niveles
-                    let mergedDef = parsedJson;
+                    // Resolver herencia "Parent" de Server/Models (criaturas/personajes) hasta 4 niveles
+                    let mergedDef = { ...parsedJson };
                     let curParent = parsedJson.Parent || '';
-                    for (let depth = 0; depth < 3 && curParent; depth++) {
+                    const inheritedDefaultAttachments = Array.isArray(parsedJson.DefaultAttachments) ? [...parsedJson.DefaultAttachments] : [];
+                    const mergedRandomSets = { ...(parsedJson.RandomAttachmentSets || {}) };
+                    for (let depth = 0; depth < 4 && curParent; depth++) {
                         const parentItem = findGithubAssetByRef(`${curParent}.json`, ['.json']) || findGithubAssetByRef(curParent, ['.json']);
                         const parentMeta = parentItem ? (parentItem.rightGithub || parentItem.leftGithub) : null;
                         if (!parentMeta) break;
@@ -9792,8 +9802,22 @@ document.addEventListener('DOMContentLoaded', () => {
                         try { parentJson = JSON.parse(parentRes?.content || ''); } catch (_) {}
                         if (!parentJson) break;
                         mergedDef = { ...parentJson, ...mergedDef };
+                        if (Array.isArray(parentJson.DefaultAttachments)) {
+                            for (const pAtt of parentJson.DefaultAttachments) {
+                                if (pAtt && pAtt.Model && !inheritedDefaultAttachments.some(a => a && a.Model === pAtt.Model)) {
+                                    inheritedDefaultAttachments.push(pAtt);
+                                }
+                            }
+                        }
+                        if (parentJson.RandomAttachmentSets && typeof parentJson.RandomAttachmentSets === 'object') {
+                            for (const [setKey, setVal] of Object.entries(parentJson.RandomAttachmentSets)) {
+                                if (!mergedRandomSets[setKey]) mergedRandomSets[setKey] = setVal;
+                            }
+                        }
                         curParent = parentJson.Parent || '';
                     }
+                    mergedDef.DefaultAttachments = inheritedDefaultAttachments;
+                    mergedDef.RandomAttachmentSets = mergedRandomSets;
 
                     const modelRef = mergedDef.Model || mergedDef.BlockType?.CustomModel || mergedDef.CustomModel || '';
                     const texRef = mergedDef.Texture || mergedDef.BlockType?.CustomModelTexture?.[0]?.Texture || mergedDef.CustomModelTexture?.[0]?.Texture || '';
@@ -9816,11 +9840,20 @@ document.addEventListener('DOMContentLoaded', () => {
                                 }
                             }
 
-                            // Resolver DefaultAttachments (ej. ojos, cuernos, pelaje, ropa de criaturas/personajes)
+                            // Resolver DefaultAttachments + primera variante válida de cada RandomAttachmentSet
                             const resolvedAttachments = [];
-                            const attDefs = Array.isArray(mergedDef.DefaultAttachments) ? mergedDef.DefaultAttachments
-                                : (Array.isArray(mergedDef.Attachments) ? mergedDef.Attachments : []);
-                            for (const att of attDefs.slice(0, 12)) {
+                            const attDefs = Array.isArray(mergedDef.DefaultAttachments) ? [...mergedDef.DefaultAttachments]
+                                : (Array.isArray(mergedDef.Attachments) ? [...mergedDef.Attachments] : []);
+                            if (mergedDef.RandomAttachmentSets && typeof mergedDef.RandomAttachmentSets === 'object') {
+                                for (const setObj of Object.values(mergedDef.RandomAttachmentSets)) {
+                                    if (!setObj || typeof setObj !== 'object') continue;
+                                    const firstWithModel = Object.values(setObj).find(v => v && typeof v === 'object' && v.Model);
+                                    if (firstWithModel && !attDefs.some(a => a && a.Model === firstWithModel.Model)) {
+                                        attDefs.push(firstWithModel);
+                                    }
+                                }
+                            }
+                            for (const att of attDefs.slice(0, 16)) {
                                 if (!att || !att.Model) continue;
                                 const attModelItem = findGithubAssetByRef(att.Model, ['.blockymodel', '.json']);
                                 const attModelMeta = attModelItem ? (attModelItem.rightGithub || attModelItem.leftGithub) : null;
