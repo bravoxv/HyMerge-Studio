@@ -5431,6 +5431,7 @@ document.addEventListener('DOMContentLoaded', () => {
                             });
                         };
 
+                        const isSharedFolder = dir.endsWith('/benches') || dir.endsWith('/blocks') || dir.endsWith('/props');
                         for (const it of (folderItemsList || [])) {
                             if (!it.isGithub || !/\.blockyanim$/i.test(it.name || '')) continue;
                             const r = (it.relativePath || '').replace(/\\/g, '/').toLowerCase();
@@ -5438,15 +5439,16 @@ document.addEventListener('DOMContentLoaded', () => {
                             const inSameDir = dir && r.startsWith(dir + '/');
                             const inParentAnims = parent && r.startsWith(parent + '/animations/');
                             if (inSameDir) {
-                                // En carpetas compartidas como Common/Blocks/Benches/, priorizar las que coinciden con el nombre base
-                                if (dir.endsWith('/benches') || dir.endsWith('/blocks') || dir.endsWith('/props')) {
-                                    if (animBase.startsWith(cleanBase) || (baseToken.length >= 4 && animBase.startsWith(baseToken))) {
+                                // En carpetas compartidas como Common/Blocks/Benches/, exigir límite exacto "<modelo>" o "<modelo>_<anim>"
+                                // para que Furnace no tome Furnace2, Workbench no tome Workbench2/3, ni Armor tome Armory
+                                if (isSharedFolder) {
+                                    if (animBase === cleanBase || animBase.startsWith(cleanBase + '_')) {
                                         addAnim(it);
                                     }
                                 } else {
                                     addAnim(it);
                                 }
-                            } else if (inParentAnims) {
+                            } else if (inParentAnims && !isSharedFolder) {
                                 addAnim(it);
                             }
                             if (results.length >= 30) break;
