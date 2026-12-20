@@ -219,7 +219,7 @@ document.addEventListener('DOMContentLoaded', () => {
     modeFoldersBtn.addEventListener('click', () => switchAppMode('folders'));
     if (mode3dBtn) mode3dBtn.addEventListener('click', () => switchAppMode('models3d'));
 
-    function switchAppMode(mode) {
+    function switchAppMode(mode, options = {}) {
         currentAppMode = mode;
         hideMediaPreviewPopover();
         closeAllDropdowns();
@@ -246,7 +246,7 @@ document.addEventListener('DOMContentLoaded', () => {
             updateToolbarButtonsState();
             const wasInit = hycreatorModuleInitialized;
             initHyCreatorModuleIfNeeded();
-            if (wasInit && !isElectron) {
+            if (wasInit && !isElectron && !options.skipCatalogRefresh) {
                 fetchCatalogItems();
             }
         } else {
@@ -911,6 +911,12 @@ document.addEventListener('DOMContentLoaded', () => {
             thumbBox.addEventListener('mouseenter', (e) => showMediaPreviewPopover(item, e));
             thumbBox.addEventListener('mousemove', (e) => positionMediaPreviewPopover(e));
             thumbBox.addEventListener('mouseleave', () => hideMediaPreviewPopover());
+            thumbBox.addEventListener('click', (e) => {
+                e.stopPropagation();
+                hideMediaPreviewPopover();
+                selectFolderItem(item, tr);
+                openImagePreviewModal(item);
+            });
             tdThumb.appendChild(thumbBox);
         } else if (modelMeta) {
             const modelBox = document.createElement('div');
@@ -958,6 +964,15 @@ document.addEventListener('DOMContentLoaded', () => {
                 ${inlinePreviewHtml}
             </div>
         `;
+        const inlinePairEl = tdName.querySelector('.inline-media-pair');
+        if (inlinePairEl) {
+            inlinePairEl.addEventListener('click', (e) => {
+                e.stopPropagation();
+                hideMediaPreviewPopover();
+                selectFolderItem(item, tr);
+                openImagePreviewModal(item);
+            });
+        }
         tr.appendChild(tdName);
 
         // Celda 4: Estado
@@ -1030,15 +1045,28 @@ document.addEventListener('DOMContentLoaded', () => {
         return tr;
     }
 
-    // --- RESOLVER URL MULTIMEDIA ---
+    // --- RESOLVER URL MULTIMEDIA (Soporta GitHub raw + rutas locales) ---
+    function buildGithubRawUrl(gh) {
+        if (!gh || !gh.owner || !gh.repo || !gh.ref || !gh.path) return null;
+        const encodedPath = gh.path.split('/').map(encodeURIComponent).join('/');
+        return `https://raw.githubusercontent.com/${encodeURIComponent(gh.owner)}/${encodeURIComponent(gh.repo)}/${encodeURIComponent(gh.ref)}/${encodedPath}`;
+    }
+
     function resolveMediaData(item) {
         if (!item) return null;
         const isImg = item.isImage || isImage(item.relativePath);
         const isVid = item.isVideo || isVideo(item.relativePath);
         if (!isImg && !isVid) return null;
 
-        const leftUrl = item.leftUrl || (item.leftPath ? ('file:///' + item.leftPath.replace(/\\/g, '/')) : null);
-        const rightUrl = item.rightUrl || (item.rightPath ? ('file:///' + item.rightPath.replace(/\\/g, '/')) : null);
+        const isLocalLeft = item.leftPath && !String(item.leftPath).startsWith('gh://');
+        const isLocalRight = item.rightPath && !String(item.rightPath).startsWith('gh://');
+
+        const leftUrl = item.leftUrl
+            || (item.leftGithub ? buildGithubRawUrl(item.leftGithub) : null)
+            || (isLocalLeft ? ('file:///' + item.leftPath.replace(/\\/g, '/')) : null);
+        const rightUrl = item.rightUrl
+            || (item.rightGithub ? buildGithubRawUrl(item.rightGithub) : null)
+            || (isLocalRight ? ('file:///' + item.rightPath.replace(/\\/g, '/')) : null);
 
         return {
             isImage: isImg,
@@ -1047,6 +1075,123 @@ document.addEventListener('DOMContentLoaded', () => {
             rightUrl,
             primaryUrl: rightUrl || leftUrl
         };
+    }
+
+    // --- VENTANA PEQUEÑA FLOTANTE DE PREVISUALIZACIÓN DE IMÁGENES ---
+    const imgPreviewModal = document.getElementById('image-preview-modal');
+    const imgModalBackdrop = document.getElementById('img-modal-backdrop');
+    const imgModalFilename = document.getElementById('img-modal-filename');
+    const imgModalBadge = document.getElementById('img-modal-badge');
+    const imgModalBody = document.getElementById('img-modal-body');
+    const imgModalMeta = document.getElementById('img-modal-meta');
+    const btnCloseImgModal = document.getElementById('btn-close-img-modal');
+    const btnImgModalOk = document.getElementById('btn-img-modal-ok');
+    const btnImgModalFull = document.getElementById('btn-img-modal-full');
+    let currentModalImageItem = null;
+
+    function closeImagePreviewModal() {
+        if (imgPreviewModal) imgPreviewModal.classList.add('hidden');
+        currentModalImageItem = null;
+    }
+
+    if (btnCloseImgModal) btnCloseImgModal.addEventListener('click', closeImagePreviewModal);
+    if (btnImgModalOk) btnImgModalOk.addEventListener('click', closeImagePreviewModal);
+    if (imgModalBackdrop) imgModalBackdrop.addEventListener('click', closeImagePreviewModal);
+    if (btnImgModalFull) {
+        btnImgModalFull.addEventListener('click', () => {
+            const target = currentModalImageItem;
+            closeImagePreviewModal();
+            if (target) inspectFolderFile(target, { forceFullComparator: true });
+        });
+    }
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && imgPreviewModal && !imgPreviewModal.classList.contains('hidden')) {
+            closeImagePreviewModal();
+        }
+    });
+
+    async function openImagePreviewModal(item) {
+        if (!item || !imgPreviewModal) return;
+        currentModalImageItem = item;
+        hideMediaPreviewPopover();
+
+        const media = resolveMediaData(item);
+        const badgeText = item.status === 'identical' ? 'Idéntico' :
+            item.status === 'modified' ? 'Modificado' :
+                item.status === 'left-only' ? 'Solo Original' : 'Nuevo';
+        const badgeClass = item.status === 'identical' ? 'status-identical' :
+            item.status === 'modified' ? 'status-modified' :
+                item.status === 'left-only' ? 'status-left-only' : 'status-right-only';
+
+        if (imgModalFilename) imgModalFilename.textContent = item.name || item.relativePath;
+        if (imgModalBadge) {
+            imgModalBadge.className = `badge-status ${badgeClass}`;
+            imgModalBadge.textContent = badgeText;
+        }
+        if (imgModalMeta) imgModalMeta.textContent = item.relativePath || '';
+
+        let leftUrl = media?.leftUrl || null;
+        let rightUrl = media?.rightUrl || null;
+
+        const renderModalContent = (lUrl, rUrl) => {
+            if (!imgModalBody) return;
+            if (!lUrl && !rUrl) {
+                imgModalBody.innerHTML = `<div style="padding:28px; color:var(--text-dim); text-align:center;">No se pudo cargar la imagen.</div>`;
+                return;
+            }
+            if (lUrl && rUrl && item.status === 'modified') {
+                imgModalBody.innerHTML = `
+                    <div class="img-modal-grid">
+                        <div class="img-modal-card">
+                            <span class="img-modal-label label-orig">Original</span>
+                            <div class="img-modal-canvas"><img src="${escapeHTML(lUrl)}" alt="Original"></div>
+                            <span class="img-modal-card-meta">${formatBytes(item.leftSize || 0)}</span>
+                        </div>
+                        <div class="img-modal-card">
+                            <span class="img-modal-label label-mod">Modificado</span>
+                            <div class="img-modal-canvas"><img src="${escapeHTML(rUrl)}" alt="Modificado"></div>
+                            <span class="img-modal-card-meta">${formatBytes(item.rightSize || 0)}</span>
+                        </div>
+                    </div>
+                `;
+            } else {
+                const activeUrl = rUrl || lUrl;
+                const activeSize = item.rightSize || item.leftSize || 0;
+                const sideLabel = item.status === 'left-only' ? 'Original (Solo en carpeta izquierda)' :
+                    item.status === 'right-only' ? 'Modificado (Solo en carpeta derecha)' : 'Vista previa de imagen';
+                imgModalBody.innerHTML = `
+                    <div class="img-modal-card" style="width:100%;">
+                        <span class="img-modal-label ${item.status === 'right-only' ? 'label-mod' : 'label-orig'}">${sideLabel}</span>
+                        <div class="img-modal-canvas" style="height:320px;"><img src="${escapeHTML(activeUrl)}" alt="Preview"></div>
+                        <span class="img-modal-card-meta">Tamaño: ${formatBytes(activeSize)}</span>
+                    </div>
+                `;
+            }
+            imgModalBody.querySelectorAll('img').forEach(img => {
+                img.addEventListener('load', () => {
+                    const cardMeta = img.closest('.img-modal-card')?.querySelector('.img-modal-card-meta');
+                    if (cardMeta && img.naturalWidth > 0) {
+                        cardMeta.textContent = `${img.naturalWidth}×${img.naturalHeight}px • ${cardMeta.textContent}`;
+                    }
+                }, { once: true });
+            });
+        };
+
+        renderModalContent(leftUrl, rightUrl);
+        imgPreviewModal.classList.remove('hidden');
+        if (window.lucide) lucide.createIcons();
+
+        // Si es GitHub con token (repo privado), descargar dataUrl autenticado
+        const ghToken = (document.getElementById('gh-token-input')?.value || localStorage.getItem('hycreator_gh_token') || '').trim();
+        if (item.isGithub && ghToken) {
+            const [resL, resR] = await Promise.all([
+                item.leftGithub ? readGithubBlobUnified({ ...item.leftGithub, name: item.name, token: ghToken }) : Promise.resolve(null),
+                item.rightGithub ? readGithubBlobUnified({ ...item.rightGithub, name: item.name, token: ghToken }) : Promise.resolve(null)
+            ]);
+            if (currentModalImageItem === item) {
+                renderModalContent(resL?.dataUrl || leftUrl, resR?.dataUrl || rightUrl);
+            }
+        }
     }
 
     // --- SELECCIÓN DE FILA EN LA TABLA ---
@@ -1215,12 +1360,58 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // --- INSPECCIÓN DETALLADA DE UN ARCHIVO DE CARPETA ---
-    async function inspectFolderFile(item) {
+    async function inspectFolderFile(item, options = {}) {
         if (!item) return;
         selectedFolderItem = item;
 
         const isMediaItem = item.isMedia || item.isImage || isImage(item.relativePath);
+        const modelMeta = get3DModelMeta(item.relativePath || item.name);
         const ghToken = (document.getElementById('gh-token-input')?.value || localStorage.getItem('hycreator_gh_token') || '').trim();
+
+        // Si es un modelo 3D o prefab (.blockymodel, .prefab.json, .prefab, .bbmodel), abrir directamente en el visor 3D
+        if (modelMeta && (modelMeta.kind === 'blockymodel' || modelMeta.kind === 'prefab' || modelMeta.kind === 'bbmodel') && !options.forceTextDiff) {
+            switchAppMode('models3d', { skipCatalogRefresh: true });
+            const targetKind = modelMeta.kind === 'prefab' ? 'Prefabs' : 'blockymodel';
+
+            const openModelIn3D = () => {
+                if (item.isGithub && (item.rightGithub || item.leftGithub)) {
+                    const ghMeta = item.rightGithub || item.leftGithub;
+                    selectItem({
+                        rel: item.relativePath,
+                        name: item.name,
+                        kind: targetKind,
+                        githubMeta: ghMeta
+                    });
+                    footerMessage.textContent = `Abriendo modelo 3D en HyCreator: ${item.relativePath}`;
+                } else if (isElectron && (item.rightPath || item.leftPath)) {
+                    const targetPath = item.rightPath || item.leftPath;
+                    window.electronAPI.readFile(targetPath).then(res => {
+                        if (res && res.content) {
+                            loadCustom3dFile({
+                                name: item.name,
+                                path: targetPath,
+                                content: res.content,
+                                size: item.rightSize || item.leftSize || res.content.length
+                            });
+                            footerMessage.textContent = `Abriendo modelo 3D en HyCreator: ${item.relativePath}`;
+                        }
+                    });
+                }
+            };
+
+            if (threeScene) {
+                openModelIn3D();
+            } else {
+                setTimeout(openModelIn3D, 90);
+            }
+            return;
+        }
+
+        // Si es imagen y no se pidió forzar el comparador completo, abrir en la ventana pequeña modal
+        if (isMediaItem && !options.forceFullComparator) {
+            openImagePreviewModal(item);
+            return;
+        }
 
         if (isMediaItem) {
             let leftUrl = null;

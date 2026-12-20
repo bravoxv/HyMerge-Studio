@@ -893,6 +893,32 @@
         </button>
     </div>
 
+    <!-- Ventana pequeña flotante para previsualizar imágenes al hacer clic -->
+    <div id="image-preview-modal" class="image-preview-modal hidden" role="dialog" aria-modal="true" aria-labelledby="img-modal-filename">
+        <div class="image-preview-backdrop" id="img-modal-backdrop"></div>
+        <div class="image-preview-window">
+            <div class="image-preview-header">
+                <div class="image-preview-title-wrap">
+                    <i data-lucide="image" style="width:15px; height:15px; color:var(--accent-cyan); flex-shrink:0;"></i>
+                    <span id="img-modal-filename" class="image-preview-filename">imagen.png</span>
+                    <span id="img-modal-badge" class="badge-status status-identical">Imagen</span>
+                </div>
+                <button id="btn-close-img-modal" class="image-preview-close" title="Cerrar (Esc)">✕</button>
+            </div>
+            <div id="img-modal-body" class="image-preview-body"></div>
+            <div class="image-preview-footer">
+                <span id="img-modal-meta" class="image-preview-meta"></span>
+                <div class="image-preview-actions">
+                    <button id="btn-img-modal-full" class="btn btn-sm btn-tree-tool" title="Abrir en comparador lado a lado completo">
+                        <i data-lucide="columns-2" style="width:13px; height:13px;"></i>
+                        <span>Comparador completo</span>
+                    </button>
+                    <button id="btn-img-modal-ok" class="btn btn-sm btn-secondary">Cerrar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Inputs ocultos para compatibilidad -->
     <input type="file" id="input-file-left" class="hidden-file-input">
     <input type="file" id="input-file-right" class="hidden-file-input">
