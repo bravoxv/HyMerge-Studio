@@ -4378,31 +4378,52 @@ document.addEventListener('DOMContentLoaded', () => {
         function getFilteredGithub3dItems() {
             const gh3dItems = (folderItemsList || []).filter(it => {
                 if (!it.isGithub) return false;
-                const relLower = (it.relativePath || '').toLowerCase();
+                const relLower = (it.relativePath || '').replace(/\\/g, '/').toLowerCase();
                 const ext = (it.ext || '').toLowerCase();
-                if (['.blockymodel', '.prefab', '.glb', '.gltf', '.obj'].includes(ext)) return true;
-                if (ext === '.json' && /(model|prefab|block|item|creature|npc|character|monster|animal|mob|prop|dungeon|worldgen|structure|building|ruin|village|instance)/i.test(relLower)) return true;
+                // Archivos de malla 3D reales y prefabs
+                if (['.blockymodel', '.prefab', '.glb', '.gltf', '.obj', '.bbmodel'].includes(ext)) return true;
+                if (relLower.endsWith('.prefab.json')) return true;
+                // Solo JSONs oficiales de definición 3D/entidad/item/prefab (excluir WorldGen, Instances, PrefabList, etc.)
+                if (ext === '.json') {
+                    if (/^server\/(prefabs|models|item\/items)\//i.test(relLower)) return true;
+                    if (/(^|\/)(prefabs|models)\//i.test(relLower) && !/(worldgen|instances|prefablist|drops|audio|particles|weathers|camera|languages|ui)/i.test(relLower)) return true;
+                }
                 return false;
             }).map(it => {
-                const relLower = (it.relativePath || '').toLowerCase();
+                const relLower = (it.relativePath || '').replace(/\\/g, '/').toLowerCase();
                 const ext = (it.ext || '').toLowerCase();
-                const isMeshFile = ['.blockymodel', '.glb', '.gltf', '.obj'].includes(ext);
-                const isAttachment = /(body_attachments|cosmetics|hair|beard|eyebrow|eyes|mouth)/i.test(relLower);
-                const isPrefab = !isMeshFile && (
-                    relLower.endsWith('.prefab.json') ||
-                    relLower.endsWith('.prefab') ||
-                    /(^|\/)(prefabs?|worldgen|dungeons?|structures?|instances?)\//i.test(relLower) ||
-                    relLower.includes('prefab')
+                const isMeshFile = ['.blockymodel', '.glb', '.gltf', '.obj', '.bbmodel'].includes(ext);
+                const isAttachment = /(body_attachments|cosmetics\/|\/hair|\/beard|\/eyebrow|\/eyes|\/mouth)/i.test(relLower);
+
+                // Taxonomía oficial basada en Assets.zip de Hytale:
+                // 1. Prefabs: únicamente .prefab / .prefab.json (o archivos dentro de Server/Prefabs/)
+                const isPrefab = relLower.endsWith('.prefab.json') || ext === '.prefab' || relLower.startsWith('server/prefabs/');
+                // 2. Criaturas (Creatures): Server/Models/, Common/NPC/, Common/Characters/ (sin attachments)
+                const isCreature = !isPrefab && !isAttachment && (
+                    relLower.startsWith('server/models/') ||
+                    relLower.startsWith('common/npc/') ||
+                    (relLower.startsWith('common/characters/') && isMeshFile) ||
+                    /(^|\/)(creatures|monsters|animals|mobs|npc)\//i.test(relLower)
                 );
+                // 3. Items: Common/Items/, Common/Resources/, Server/Item/Items/ (incluye .blockymodel de armas/items/herramientas)
+                const isItem = !isPrefab && !isCreature && (
+                    relLower.startsWith('common/items/') ||
+                    relLower.startsWith('common/resources/') ||
+                    relLower.startsWith('server/item/items/') ||
+                    /(^|\/)items\//i.test(relLower)
+                );
+                // 4. Modelos (blockymodel): Common/Blocks/, Common/Cosmetics/, Body_Attachments y resto de mallas 3D
                 const kind = isPrefab ? 'Prefabs'
-                    : (!isAttachment && /(creature|npc|monster|animal|mob|server\/models|characters\/)/i.test(relLower)) ? 'Creatures'
-                    : (!isMeshFile && relLower.includes('item')) ? 'Item'
+                    : isCreature ? 'Creatures'
+                    : isItem ? 'Item'
                     : 'blockymodel';
+
                 return {
                     name: it.name,
                     rel: it.relativePath,
                     kind,
                     isServerModel: relLower.startsWith('server/models/'),
+                    isCommonBlock: relLower.startsWith('common/blocks/'),
                     size: it.rightSize || it.leftSize || 0,
                     githubMeta: it.rightGithub || it.leftGithub
                 };
