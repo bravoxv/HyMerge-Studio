@@ -5353,7 +5353,6 @@ document.addEventListener('DOMContentLoaded', () => {
                         return sounds.sort((a, b) => b.score - a.score).slice(0, 8);
                     };
 
-                    const modelRel = item.relativePath || item.rel || '';
                     const siblingAnims = findSiblingAnimationsForModel(modelRel);
 
                     let defaultAnimName = null;
