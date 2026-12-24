@@ -3807,8 +3807,12 @@ body {
 
 .github-file-pair {
     display: grid;
-    grid-template-columns: 140px 1fr;
+    grid-template-columns: 1fr 1fr;
     gap: 6px;
+}
+
+.github-file-pair .github-select-input {
+    grid-column: 1 / -1;
 }
 
 .github-file-filter {
@@ -7682,30 +7686,18 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function renderSideRefOptions(side, filterText = '') {
         const refSelect = side === 'left' ? ghLeftRefSelect : ghRightRefSelect;
-        const showBranchesChk = side === 'left' ? ghLeftShowBranches : ghRightShowBranches;
         const showCommitsChk = side === 'left' ? ghLeftShowCommits : ghRightShowCommits;
         if (!refSelect) return;
-        const showBranches = showBranchesChk ? showBranchesChk.checked : true;
         const showCommits = showCommitsChk ? showCommitsChk.checked : true;
         const data = loadedGhSideRefs[side] || { branches: [], commits: [], defaultBranch: 'main', filePath: '' };
         const q = (filterText || '').trim().toLowerCase();
         const prevVal = refSelect.value;
 
-        const branches = showBranches
-            ? (q ? (data.branches || []).filter(b => (b.name || '').toLowerCase().includes(q)) : (data.branches || []))
-            : [];
         const commits = showCommits
             ? (q ? (data.commits || []).filter(c => (`${c.shortSha || ''} ${c.message || ''} ${c.sha || ''}`).toLowerCase().includes(q)) : (data.commits || []))
             : [];
 
         let html = '';
-        if (branches.length > 0) {
-            html += `<optgroup label="Ramas (${branches.length})">`;
-            for (const b of branches) {
-                html += `<option value="branch:${b.name}">${b.name}</option>`;
-            }
-            html += '</optgroup>';
-        }
         if (commits.length > 0) {
             const groupLabel = data.filePath ? `Commits del archivo (${commits.length})` : `Commits recientes (${commits.length})`;
             html += `<optgroup label="${groupLabel}">`;
@@ -7717,8 +7709,8 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         if (!html) {
             html = q
-                ? '<option value="">(Sin ramas/commits que coincidan)</option>'
-                : `<option value="branch:${data.defaultBranch}" selected>${data.defaultBranch}</option>`;
+                ? '<option value="">(Sin commits que coincidan)</option>'
+                : `<option value="branch:${data.defaultBranch}" selected>Rama: ${data.defaultBranch}</option>`;
         }
         refSelect.innerHTML = html;
         if (prevVal && Array.from(refSelect.options).some(o => o.value === prevVal)) {
@@ -7728,20 +7720,34 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function renderSideFileOptions(side, filterText = '') {
         const fileSelect = side === 'left' ? ghLeftFileSelect : ghRightFileSelect;
+        const showBranchesChk = side === 'left' ? ghLeftShowBranches : ghRightShowBranches;
         const showFilesChk = side === 'left' ? ghLeftShowFiles : ghRightShowFiles;
         const showFoldersChk = side === 'left' ? ghLeftShowFolders : ghRightShowFolders;
         if (!fileSelect) return;
+        const showBranches = showBranchesChk ? showBranchesChk.checked : true;
         const showFiles = showFilesChk ? showFilesChk.checked : true;
         const showFolders = showFoldersChk ? showFoldersChk.checked : true;
         const prevVal = fileSelect.value;
         const q = (filterText || '').trim().toLowerCase();
         const entries = loadedGhSideEntries[side] || [];
+        const refData = loadedGhSideRefs[side] || { branches: [] };
         const filtered = q ? entries.filter(e => e.path.toLowerCase().includes(q)) : entries;
 
         let html = '<option value="">(Todo el repositorio)</option>';
+        const branches = showBranches
+            ? (q ? (refData.branches || []).filter(b => (b.name || '').toLowerCase().includes(q)) : (refData.branches || []))
+            : [];
         const folders = showFolders ? filtered.filter(e => e.type === 'folder').slice(0, 150) : [];
         const files = showFiles ? filtered.filter(e => e.type === 'file').slice(0, 400) : [];
 
+        if (branches.length > 0) {
+            html += `<optgroup label="Ramas (${branches.length})">`;
+            for (const b of branches) {
+                const esc = b.name.replace(/"/g, '&quot;');
+                html += `<option value="branch:${esc}">🌿 ${b.name.replace(/</g, '&lt;')}</option>`;
+            }
+            html += '</optgroup>';
+        }
         if (files.length > 0) {
             html += `<optgroup label="Archivos (${files.length})">`;
             for (const f of files) {
@@ -7849,6 +7855,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
         loadedGhSideRefs[side] = { branches, commits, defaultBranch, filePath };
         renderSideRefOptions(side, refFilter?.value || '');
+        const fFilter = side === 'left' ? ghLeftFileFilter : ghRightFileFilter;
+        renderSideFileOptions(side, fFilter?.value || '');
 
         if (preferCommitIndex !== null && commits[preferCommitIndex]) {
             refSelect.value = `commit:${commits[preferCommitIndex].sha}`;
@@ -7907,7 +7915,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         if (showBranchesChk) {
             showBranchesChk.addEventListener('change', () => {
-                renderSideRefOptions(side, refFilter?.value || '');
+                renderSideFileOptions(side, fileFilter?.value || '');
             });
         }
         if (showCommitsChk) {
@@ -7917,6 +7925,20 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         if (fileSelect) {
             fileSelect.addEventListener('change', () => {
+                const rawVal = fileSelect.value || '';
+                if (rawVal.startsWith('branch:')) {
+                    const branchName = rawVal.slice('branch:'.length);
+                    const fullName = repoSelect?.value;
+                    if (fullName && branchName) {
+                        const [owner, repo] = fullName.split('/');
+                        const urlInput = side === 'left' ? ghLeftUrlInput : ghRightUrlInput;
+                        if (urlInput) {
+                            urlInput.value = buildGithubRefUrl(owner, repo, branchName, 'branch', '', '');
+                        }
+                        populateFilesForSide(side, owner, repo, branchName);
+                    }
+                    return;
+                }
                 // Selección manual: al elegir una carpeta o archivo NO se cambia automáticamente a ningún commit
                 updateSideUrlFromSelectors(side);
             });
