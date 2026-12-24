@@ -2455,28 +2455,61 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         try {
             const cleanToken = (token || '').trim();
-            let commitsQuery = `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/commits?per_page=30`;
-            if (sha && String(sha).trim()) commitsQuery += `&sha=${encodeURIComponent(String(sha).trim())}`;
-            if (filePath && String(filePath).trim()) commitsQuery += `&path=${encodeURIComponent(String(filePath).trim())}`;
+            const hasSha = Boolean(sha && String(sha).trim());
+            const hasPath = Boolean(filePath && String(filePath).trim());
 
-            const [branchesRes, commitsRes] = await Promise.allSettled([
-                githubApiGetWeb(`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/branches?per_page=100`, cleanToken),
-                githubApiGetWeb(commitsQuery, cleanToken)
-            ]);
-            if (branchesRes.status === 'rejected' && commitsRes.status === 'rejected') {
-                throw branchesRes.reason || commitsRes.reason;
+            const branchesRaw = await githubApiGetWeb(`/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/branches?per_page=100`, cleanToken).catch(() => []);
+            const branches = Array.isArray(branchesRaw)
+                ? branchesRaw.map(b => ({ name: b.name, sha: b.commit?.sha || '' }))
+                : [];
+
+            const mapCommit = (c, branchName = '') => ({
+                sha: c.sha,
+                shortSha: (c.sha || '').slice(0, 7),
+                date: c.commit?.author?.date || c.commit?.committer?.date || '',
+                message: (c.commit?.message || '').split('\n')[0].slice(0, 60),
+                branch: branchName
+            });
+
+            let commits = [];
+            if (!hasSha && branches.length > 0) {
+                // Consultar commits de todas las ramas (hasta 6) para incluir tanto pre-release como release
+                const targetBranches = branches.slice(0, 6);
+                const perBranch = targetBranches.length > 1 ? 20 : 30;
+                const results = await Promise.allSettled(
+                    targetBranches.map(b => {
+                        let q = `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/commits?sha=${encodeURIComponent(b.name)}&per_page=${perBranch}`;
+                        if (hasPath) q += `&path=${encodeURIComponent(String(filePath).trim())}`;
+                        return githubApiGetWeb(q, cleanToken).then(list => ({ branch: b.name, list }));
+                    })
+                );
+                const bySha = new Map();
+                for (const r of results) {
+                    if (r.status !== 'fulfilled' || !Array.isArray(r.value.list)) continue;
+                    const brName = r.value.branch;
+                    for (const c of r.value.list) {
+                        if (!c || !c.sha) continue;
+                        if (bySha.has(c.sha)) {
+                            const existing = bySha.get(c.sha);
+                            const list = existing.branch ? existing.branch.split(', ') : [];
+                            if (!list.includes(brName)) {
+                                list.push(brName);
+                                existing.branch = list.join(', ');
+                            }
+                        } else {
+                            bySha.set(c.sha, mapCommit(c, brName));
+                        }
+                    }
+                }
+                commits = Array.from(bySha.values()).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+            } else {
+                let commitsQuery = `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/commits?per_page=30`;
+                if (hasSha) commitsQuery += `&sha=${encodeURIComponent(String(sha).trim())}`;
+                if (hasPath) commitsQuery += `&path=${encodeURIComponent(String(filePath).trim())}`;
+                const commitsRaw = await githubApiGetWeb(commitsQuery, cleanToken);
+                commits = Array.isArray(commitsRaw) ? commitsRaw.map(c => mapCommit(c, hasSha ? String(sha).trim() : '')) : [];
             }
-            const branches = (branchesRes.status === 'fulfilled' && Array.isArray(branchesRes.value))
-                ? branchesRes.value.map(b => ({ name: b.name, sha: b.commit?.sha || '' }))
-                : [];
-            const commits = (commitsRes.status === 'fulfilled' && Array.isArray(commitsRes.value))
-                ? commitsRes.value.map(c => ({
-                    sha: c.sha,
-                    shortSha: (c.sha || '').slice(0, 7),
-                    date: c.commit?.author?.date || c.commit?.committer?.date || '',
-                    message: (c.commit?.message || '').split('\n')[0].slice(0, 60)
-                }))
-                : [];
+
             return { branches, commits };
         } catch (err) {
             return { error: err.message };
