@@ -1422,6 +1422,36 @@ body {
     cursor: zoom-in;
 }
 
+/* Fila de etiqueta y toggles de tipo (Archivos / Carpetas) en selectores GitHub */
+.github-side-label-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.github-type-toggles {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.gh-type-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    color: var(--text-dim);
+    cursor: pointer;
+    user-select: none;
+}
+
+.gh-type-toggle input[type="checkbox"] {
+    accent-color: var(--accent-cyan);
+    cursor: pointer;
+}
+
 /* Panel de Sonidos y Partículas (Mesas de Trabajo / Bloques / Mobs) */
 .model-fx-section {
     display: flex;

@@ -163,7 +163,17 @@
                     </div>
                     <div id="gh-account-selectors" class="github-selectors-grid hidden">
                         <div class="github-side-selector">
-                            <label>Original (Repo / Rama o Commit / Archivo):</label>
+                            <div class="github-side-label-row">
+                                <label>Original (Repo / Rama o Commit / Archivo):</label>
+                                <div class="github-type-toggles">
+                                    <label class="gh-type-toggle" title="Mostrar u ocultar archivos">
+                                        <input type="checkbox" id="gh-left-show-files" checked> Archivos
+                                    </label>
+                                    <label class="gh-type-toggle" title="Mostrar u ocultar carpetas">
+                                        <input type="checkbox" id="gh-left-show-folders" checked> Carpetas
+                                    </label>
+                                </div>
+                            </div>
                             <div class="github-select-pair">
                                 <select id="gh-left-repo" class="github-select-input" title="Repositorio Original">
                                     <option value="">-- Repo --</option>
@@ -173,14 +183,25 @@
                                 </select>
                             </div>
                             <div class="github-file-pair">
-                                <input id="gh-left-file-filter" type="text" class="github-url-input github-file-filter" placeholder="Filtrar archivo...">
+                                <input id="gh-left-ref-filter" type="text" class="github-url-input github-file-filter" placeholder="Filtrar rama/commit...">
+                                <input id="gh-left-file-filter" type="text" class="github-url-input github-file-filter" placeholder="Filtrar archivo/carpeta...">
                                 <select id="gh-left-file" class="github-select-input" title="Archivo o carpeta del repositorio Original">
                                     <option value="">(Todo el repositorio)</option>
                                 </select>
                             </div>
                         </div>
                         <div class="github-side-selector">
-                            <label>Modificado (Repo / Rama o Commit / Archivo):</label>
+                            <div class="github-side-label-row">
+                                <label>Modificado (Repo / Rama o Commit / Archivo):</label>
+                                <div class="github-type-toggles">
+                                    <label class="gh-type-toggle" title="Mostrar u ocultar archivos">
+                                        <input type="checkbox" id="gh-right-show-files" checked> Archivos
+                                    </label>
+                                    <label class="gh-type-toggle" title="Mostrar u ocultar carpetas">
+                                        <input type="checkbox" id="gh-right-show-folders" checked> Carpetas
+                                    </label>
+                                </div>
+                            </div>
                             <div class="github-select-pair">
                                 <select id="gh-right-repo" class="github-select-input" title="Repositorio Modificado">
                                     <option value="">-- Repo --</option>
@@ -190,7 +211,8 @@
                                 </select>
                             </div>
                             <div class="github-file-pair">
-                                <input id="gh-right-file-filter" type="text" class="github-url-input github-file-filter" placeholder="Filtrar archivo...">
+                                <input id="gh-right-ref-filter" type="text" class="github-url-input github-file-filter" placeholder="Filtrar rama/commit...">
+                                <input id="gh-right-file-filter" type="text" class="github-url-input github-file-filter" placeholder="Filtrar archivo/carpeta...">
                                 <select id="gh-right-file" class="github-select-input" title="Archivo o carpeta del repositorio Modificado">
                                     <option value="">(Todo el repositorio)</option>
                                 </select>
