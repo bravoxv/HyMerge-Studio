@@ -2816,6 +2816,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const ghLeftRefFilter = document.getElementById('gh-left-ref-filter');
     const ghRightRefFilter = document.getElementById('gh-right-ref-filter');
+    const ghLeftShowBranches = document.getElementById('gh-left-show-branches');
+    const ghLeftShowCommits = document.getElementById('gh-left-show-commits');
+    const ghRightShowBranches = document.getElementById('gh-right-show-branches');
+    const ghRightShowCommits = document.getElementById('gh-right-show-commits');
     const ghLeftShowFiles = document.getElementById('gh-left-show-files');
     const ghLeftShowFolders = document.getElementById('gh-left-show-folders');
     const ghRightShowFiles = document.getElementById('gh-right-show-files');
@@ -2827,17 +2831,21 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function renderSideRefOptions(side, filterText = '') {
         const refSelect = side === 'left' ? ghLeftRefSelect : ghRightRefSelect;
+        const showBranchesChk = side === 'left' ? ghLeftShowBranches : ghRightShowBranches;
+        const showCommitsChk = side === 'left' ? ghLeftShowCommits : ghRightShowCommits;
         if (!refSelect) return;
+        const showBranches = showBranchesChk ? showBranchesChk.checked : true;
+        const showCommits = showCommitsChk ? showCommitsChk.checked : true;
         const data = loadedGhSideRefs[side] || { branches: [], commits: [], defaultBranch: 'main', filePath: '' };
         const q = (filterText || '').trim().toLowerCase();
         const prevVal = refSelect.value;
 
-        const branches = q
-            ? (data.branches || []).filter(b => (b.name || '').toLowerCase().includes(q))
-            : (data.branches || []);
-        const commits = q
-            ? (data.commits || []).filter(c => (`${c.shortSha || ''} ${c.message || ''} ${c.sha || ''}`).toLowerCase().includes(q))
-            : (data.commits || []);
+        const branches = showBranches
+            ? (q ? (data.branches || []).filter(b => (b.name || '').toLowerCase().includes(q)) : (data.branches || []))
+            : [];
+        const commits = showCommits
+            ? (q ? (data.commits || []).filter(c => (`${c.shortSha || ''} ${c.message || ''} ${c.sha || ''}`).toLowerCase().includes(q)) : (data.commits || []))
+            : [];
 
         let html = '';
         if (branches.length > 0) {
@@ -3016,6 +3024,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const refFilter = side === 'left' ? ghLeftRefFilter : ghRightRefFilter;
         const fileSelect = side === 'left' ? ghLeftFileSelect : ghRightFileSelect;
         const fileFilter = side === 'left' ? ghLeftFileFilter : ghRightFileFilter;
+        const showBranchesChk = side === 'left' ? ghLeftShowBranches : ghRightShowBranches;
+        const showCommitsChk = side === 'left' ? ghLeftShowCommits : ghRightShowCommits;
         const showFilesChk = side === 'left' ? ghLeftShowFiles : ghRightShowFiles;
         const showFoldersChk = side === 'left' ? ghLeftShowFolders : ghRightShowFolders;
 
@@ -3042,6 +3052,16 @@ document.addEventListener('DOMContentLoaded', () => {
         if (refFilter) {
             refFilter.addEventListener('input', () => {
                 renderSideRefOptions(side, refFilter.value);
+            });
+        }
+        if (showBranchesChk) {
+            showBranchesChk.addEventListener('change', () => {
+                renderSideRefOptions(side, refFilter?.value || '');
+            });
+        }
+        if (showCommitsChk) {
+            showCommitsChk.addEventListener('change', () => {
+                renderSideRefOptions(side, refFilter?.value || '');
             });
         }
         if (fileSelect) {
