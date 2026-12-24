@@ -3784,8 +3784,12 @@ body {
 
 .github-file-pair {
     display: grid;
-    grid-template-columns: 140px 1fr;
+    grid-template-columns: 1fr 1fr;
     gap: 6px;
+}
+
+.github-file-pair .github-select-input {
+    grid-column: 1 / -1;
 }
 
 .github-file-filter {
