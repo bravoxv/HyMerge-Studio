@@ -7693,8 +7693,20 @@ document.addEventListener('DOMContentLoaded', () => {
         const q = (filterText || '').trim().toLowerCase();
         const prevVal = refSelect.value;
 
+        const branchHeads = new Map();
+        for (const b of (data.branches || [])) {
+            if (!b.sha) continue;
+            if (!branchHeads.has(b.sha)) branchHeads.set(b.sha, []);
+            branchHeads.get(b.sha).push(b.name);
+        }
+        const getCommitBranchLabel = (c) => {
+            const heads = c.sha ? branchHeads.get(c.sha) : null;
+            if (heads && heads.length > 0) return heads.join(', ');
+            return c.branch || data.activeBranch || data.defaultBranch || '';
+        };
+
         const commits = showCommits
-            ? (q ? (data.commits || []).filter(c => (`${c.shortSha || ''} ${c.message || ''} ${c.sha || ''}`).toLowerCase().includes(q)) : (data.commits || []))
+            ? (q ? (data.commits || []).filter(c => (`${getCommitBranchLabel(c)} ${c.shortSha || ''} ${c.message || ''} ${c.sha || ''}`).toLowerCase().includes(q)) : (data.commits || []))
             : [];
 
         let html = '';
@@ -7703,7 +7715,9 @@ document.addEventListener('DOMContentLoaded', () => {
             html += `<optgroup label="${groupLabel}">`;
             for (const c of commits) {
                 const dt = formatCommitDateShort(c.date);
-                html += `<option value="commit:${c.sha}">${dt}${c.shortSha} - ${(c.message || '').replace(/</g, '&lt;')}</option>`;
+                const br = getCommitBranchLabel(c);
+                const brTag = br ? `[${br.replace(/</g, '&lt;')}] ` : '';
+                html += `<option value="commit:${c.sha}">${dt}${brTag}${c.shortSha} - ${(c.message || '').replace(/</g, '&lt;')}</option>`;
             }
             html += '</optgroup>';
         }
